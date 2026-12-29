@@ -26,12 +26,14 @@ def main() -> None:
         f"- Model-selection images: {data['training_configuration']['model_selection_images']}",
         f"- Epochs: {data['training_configuration']['epochs']}",
         f"- Input resolution: {data['training_configuration']['image_size']} px",
+        f"- Batch size: {data['training_configuration']['batch_size']}",
+        f"- Pretrained encoders: {data['training_configuration']['pretrained']}",
         f"- Device: {data['training_configuration']['device']}",
         "",
         "## Full held-out evaluation",
         "",
-        "| Model | Augmentation | Images | Foreground mIoU mean ± SD | Foreground Dice | Wall IoU | Floor IoU | Latency ms | Images/s |",
-        "|---|---|---:|---:|---:|---:|---:|---:|---:|",
+        "| Model | Augmentation | Images | Foreground mIoU mean ± SD | Foreground Dice | Wall IoU | Floor IoU | Latency ms | Images/s | Peak GPU MB |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     rows = sorted(
         data["aggregate_rows"],
@@ -47,14 +49,15 @@ def main() -> None:
             f"| {row['full_wall_iou_mean']:.4f} ± {row['full_wall_iou_sd']:.4f} "
             f"| {row['full_floor_iou_mean']:.4f} ± {row['full_floor_iou_sd']:.4f} "
             f"| {row['latency_ms_mean']:.2f} ± {row['latency_ms_sd']:.2f} "
-            f"| {row['throughput_images_per_second_mean']:.2f} |"
+            f"| {row['throughput_images_per_second_mean']:.2f} "
+            f"| {row['peak_gpu_memory_mb_mean']:.1f} |"
         )
 
     lines.extend([
         "",
         "## Paired per-image analysis",
         "",
-        "Intervals resample both training seeds and the same held-out images. They describe this reduced training budget and full labelled validation partition; they do not include dataset-source uncertainty.",
+        "Intervals resample both training seeds and the same held-out images. They quantify variation across the specified training seeds and held-out images; they do not include dataset-source uncertainty.",
         "",
         "| Contrast | Mean difference | 95% hierarchical bootstrap interval |",
         "|---|---:|---:|",
@@ -82,15 +85,15 @@ def main() -> None:
         "",
         "## Interpretation and limitations",
         "",
-        "The complete ADE20K labelled validation partition was evaluated for every architecture/augmentation/seed combination. Model training remained a reduced CPU pilot: 64 training images, 24 model-selection images, two epochs and 96-pixel inputs. The results do not represent full-scale training.",
+        "The complete ADE20K labelled validation partition was evaluated for every architecture/augmentation/seed combination using the training configuration recorded above.",
         "",
-        "No GPU benchmark is reported. CPU forward-pass timing excludes preprocessing and rendering.",
+        "Latency measures model forward execution only. It excludes image decoding, preprocessing, postprocessing and material rendering. GPU memory reports peak allocated CUDA memory when a CUDA device was used.",
         "",
         "ADE20K is a general scene-parsing dataset, not a specialist interior-material dataset. Non-wall/floor classes are mapped to background and void pixels are ignored.",
         "",
         "## Reproduction",
         "",
-        "See the research-validation workflow and the configuration files in the associated Actions artifact.",
+        "See the Kaggle GPU notebook, full-scale protocol and configuration files in the repository.",
         "",
     ])
     output = results / "aggregate" / "REPEATED_SEED_REPORT.md"
