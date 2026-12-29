@@ -1,0 +1,4 @@
+filename,conditions
+room_001.jpg,low_light;furniture_occlusion
+room_002.jpg,strong_shadow;high_perspective
+room_003.jpg,reflective_floor;clutter
