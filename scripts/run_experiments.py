@@ -96,6 +96,7 @@ def main() -> None:
     parser.add_argument("--threads", type=int, default=None)
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--test-seed", type=int, default=None)
+    parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default=None)
     args = parser.parse_args()
 
     with Path(args.config).open("r", encoding="utf-8") as handle:
@@ -110,6 +111,8 @@ def main() -> None:
         settings["batch_size"] = args.batch_size
     if args.pretrained is not None:
         settings["pretrained"] = args.pretrained
+    if args.device is not None:
+        settings["device"] = args.device
 
     if settings["epochs"] < 1 or settings["image_size"] < 32 or settings["batch_size"] < 1:
         raise ValueError("Epochs, batch size and image size must be positive (image size >= 32)")

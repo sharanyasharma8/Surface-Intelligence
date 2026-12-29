@@ -60,6 +60,10 @@ The Roboflow wall/floor COCO adapter remains available for a separate experiment
 
 Nirwana's official Roboflow workspace publishes a Room Segmentation instance-segmentation dataset with 1,329 images and a single class named room (CC BY 4.0). This is useful for room-boundary context, but it does not contain separate wall and floor pixel labels. It is therefore not used as wall/floor ground truth or mixed into this project's architecture comparison. The project uses ADE20K for the labelled wall/floor experiment. A separate Nirwana room-boundary task could be explored later, but its metrics would answer a different question.
 
+## Full-scale GPU protocol
+
+The reproducible full-data, 512 px, 30-epoch, pretrained-encoder, three-seed CUDA procedure is documented in [docs/full-scale-protocol.md](docs/full-scale-protocol.md). The experiment runner now accepts an explicit device override so CUDA runs fail clearly when no GPU is available.
+
 ## Expanded repeated-seed validation
 
 The research-validation workflow repeats the six-run matrix across three random seeds, keeps a fixed 32-image pilot sample, evaluates every resulting model on the full ADE20K labelled validation partition, and reports mean/standard deviation and paired hierarchical bootstrap intervals. It remains CPU-only and uses a reduced training budget; it is not a full-scale GPU study.

@@ -22,13 +22,16 @@ def main() -> None:
         f"- Seeds: {', '.join(str(seed) for seed in data['seeds'])}",
         f"- Full held-out images per run: {data['full_heldout_image_count']}",
         f"- Hierarchical paired bootstrap iterations: {data['bootstrap_iterations']}",
-        "- Training budget: 64 train images, 24 model-selection images, 2 epochs, 96 px",
-        "- Device: CPU",
+        f"- Training images: {data['training_configuration']['train_images']}",
+        f"- Model-selection images: {data['training_configuration']['model_selection_images']}",
+        f"- Epochs: {data['training_configuration']['epochs']}",
+        f"- Input resolution: {data['training_configuration']['image_size']} px",
+        f"- Device: {data['training_configuration']['device']}",
         "",
         "## Full held-out evaluation",
         "",
-        "| Model | Augmentation | Images | Foreground mIoU mean ± SD | Foreground Dice | Wall IoU | Floor IoU |",
-        "|---|---|---:|---:|---:|---:|---:|",
+        "| Model | Augmentation | Images | Foreground mIoU mean ± SD | Foreground Dice | Wall IoU | Floor IoU | Latency ms | Images/s |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     rows = sorted(
         data["aggregate_rows"],
@@ -42,7 +45,9 @@ def main() -> None:
             f"| {row['full_foreground_macro_iou_mean']:.4f} ± {row['full_foreground_macro_iou_sd']:.4f} "
             f"| {row['full_foreground_macro_dice_mean']:.4f} "
             f"| {row['full_wall_iou_mean']:.4f} ± {row['full_wall_iou_sd']:.4f} "
-            f"| {row['full_floor_iou_mean']:.4f} ± {row['full_floor_iou_sd']:.4f} |"
+            f"| {row['full_floor_iou_mean']:.4f} ± {row['full_floor_iou_sd']:.4f} "
+            f"| {row['latency_ms_mean']:.2f} ± {row['latency_ms_sd']:.2f} "
+            f"| {row['throughput_images_per_second_mean']:.2f} |"
         )
 
     lines.extend([

@@ -83,6 +83,8 @@ def aggregate_repeated_seeds(
                 results_root / "full-heldout"
                 / f"seed-{seed}-{row['model']}-{row['augmentation']}"
             )
+            if not (eval_dir / "metrics.json").is_file():
+                eval_dir = seed_dir / f"{row['model']}-{row['augmentation']}" / "test"
             metric_path = eval_dir / "metrics.json"
             image_path = eval_dir / "per-image-metrics.csv"
             if not metric_path.is_file() or not image_path.is_file():
@@ -111,7 +113,13 @@ def aggregate_repeated_seeds(
                 "full_wall_dice": metrics["per_class"]["wall"]["dice"],
                 "full_floor_dice": metrics["per_class"]["floor"]["dice"],
                 "evaluation_images": len(images),
+                "train_images": row["train_images"],
+                "model_selection_images": row["model_selection_images"],
+                "epochs": row["epochs"],
+                "image_size": row["image_size"],
                 "device": row["device"],
+                "latency_ms_mean": row["benchmark_latency_ms_mean"],
+                "throughput_images_per_second": row["benchmark_throughput_images_per_second"],
             })
             per_image.setdefault(key, []).append(images)
 
@@ -152,6 +160,11 @@ def aggregate_repeated_seeds(
             "pilot_foreground_macro_iou_sd": float(np.std([
                 row["pilot_foreground_macro_iou"] for row in values
             ], ddof=1)),
+            "latency_ms_mean": float(np.mean([row["latency_ms_mean"] for row in values])),
+            "latency_ms_sd": float(np.std([row["latency_ms_mean"] for row in values], ddof=1)),
+            "throughput_images_per_second_mean": float(np.mean([
+                row["throughput_images_per_second"] for row in values
+            ])),
             "per_image_foreground_iou_bootstrap": image_interval,
         })
         detail_rows[f"{key[0]}-{key[1]}"] = values
@@ -179,6 +192,13 @@ def aggregate_repeated_seeds(
         "bootstrap_iterations": iterations,
         "full_heldout_image_count": len(filenames or ()),
         "selections": selections,
+        "training_configuration": {
+            "train_images": run_rows[(MODELS[0], AUGMENTATIONS[0])][0]["train_images"],
+            "model_selection_images": run_rows[(MODELS[0], AUGMENTATIONS[0])][0]["model_selection_images"],
+            "epochs": run_rows[(MODELS[0], AUGMENTATIONS[0])][0]["epochs"],
+            "image_size": run_rows[(MODELS[0], AUGMENTATIONS[0])][0]["image_size"],
+            "device": run_rows[(MODELS[0], AUGMENTATIONS[0])][0]["device"],
+        },
         "aggregate_rows": aggregate_rows,
         "paired_per_image_bootstrap": paired,
         "run_details": detail_rows,
@@ -194,6 +214,7 @@ def aggregate_repeated_seeds(
         "model", "augmentation", "seed_count", "full_heldout_images",
         "full_foreground_macro_iou_mean", "full_foreground_macro_iou_sd",
         "full_foreground_macro_dice_mean",
+        "latency_ms_mean", "latency_ms_sd", "throughput_images_per_second_mean",
         "full_wall_iou_mean", "full_wall_iou_sd",
         "full_floor_iou_mean", "full_floor_iou_sd",
         "pilot_foreground_macro_iou_mean", "pilot_foreground_macro_iou_sd",
