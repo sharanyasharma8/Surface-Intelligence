@@ -5,7 +5,7 @@ from torch.utils.data import Subset
 
 
 def sample_subset(dataset, limit: int | None, seed: int):
-    """Return a deterministic subset while preserving sample filenames."""
+    """Return a deterministic subset while preserving sample metadata."""
     if limit is None:
         return dataset
     if limit < 1:
@@ -17,4 +17,6 @@ def sample_subset(dataset, limit: int | None, seed: int):
     subset = Subset(dataset, indices)
     if hasattr(dataset, "images"):
         subset.images = [dataset.images[index] for index in indices]
+    if hasattr(dataset, "samples"):
+        subset.samples = [dataset.samples[index] for index in indices]
     return subset

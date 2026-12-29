@@ -29,6 +29,19 @@ def load_checkpoint(
     return model, config, device
 
 
+def prepare_image_tensor(image: Image.Image, image_size: int) -> torch.Tensor:
+    """Resize and ImageNet-normalize one RGB image into an NCHW tensor."""
+    resized = image.convert("RGB").resize(
+        (image_size, image_size), Image.Resampling.BILINEAR
+    )
+    values = np.asarray(resized, dtype=np.float32) / 255.0
+    values = (values - np.array([0.485, 0.456, 0.406])) / np.array(
+        [0.229, 0.224, 0.225]
+    )
+    tensor = torch.from_numpy(values.transpose(2, 0, 1).copy()).float()
+    return tensor.unsqueeze(0)
+
+
 @torch.no_grad()
 def predict_image(
     model: torch.nn.Module,
@@ -37,14 +50,7 @@ def predict_image(
     image_size: int,
 ) -> tuple[np.ndarray, float]:
     original_size = image.size
-    resized = image.convert("RGB").resize(
-        (image_size, image_size), Image.Resampling.BILINEAR
-    )
-    values = np.asarray(resized, dtype=np.float32) / 255.0
-    values = (values - np.array([0.485, 0.456, 0.406])) / np.array(
-        [0.229, 0.224, 0.225]
-    )
-    tensor = torch.from_numpy(values.transpose(2, 0, 1).copy()).float().unsqueeze(0).to(device)
+    tensor = prepare_image_tensor(image, image_size).to(device)
 
     if device.type == "cuda":
         torch.cuda.synchronize(device)

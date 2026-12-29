@@ -17,4 +17,5 @@ jobs:
       - run: uv pip install --system -e ".[dev]"
       - run: python -m compileall -q src scripts app tests
       - run: python scripts/run_experiments.py --help
+      - run: python scripts/export_condition_review.py --help
       - run: pytest
