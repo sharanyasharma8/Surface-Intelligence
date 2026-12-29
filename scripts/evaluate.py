@@ -7,7 +7,7 @@ from pathlib import Path
 import yaml
 from torch.utils.data import DataLoader
 
-from surface_intelligence.data.coco_dataset import CocoSurfaceDataset
+from surface_intelligence.data.factory import create_evaluation_dataset
 from surface_intelligence.evaluation.failure_analysis import (
     evaluate_with_per_image,
     read_condition_tags,
@@ -31,12 +31,7 @@ def main() -> None:
     with Path(args.config).open("r", encoding="utf-8") as handle:
         config = yaml.safe_load(handle)
     model, checkpoint_config, device = load_checkpoint(args.checkpoint)
-    split_name = "valid" if args.split == "valid" else "test"
-    dataset = CocoSurfaceDataset(
-        config["data"][f"{split_name}_images"],
-        config["data"][f"{split_name}_annotations"],
-        config["training"]["image_size"],
-    )
+    dataset = create_evaluation_dataset(config, args.split)
     loader = DataLoader(
         dataset,
         batch_size=config["training"]["batch_size"],

@@ -1,4 +1,4 @@
-"""Validate the downloaded COCO dataset and print split statistics."""
+"""Validate dataset paths and print split statistics."""
 
 import argparse
 import json
@@ -6,40 +6,23 @@ from pathlib import Path
 
 import yaml
 
-from surface_intelligence.data.coco_dataset import CocoSurfaceDataset
+from surface_intelligence.data.factory import create_dataset
 
 
-def inspect_split(image_dir: str, annotation_file: str, image_size: int) -> dict:
-    image_dir = Path(image_dir)
-    annotation_file = Path(annotation_file)
-    with annotation_file.open("r", encoding="utf-8") as handle:
-        data = json.load(handle)
-
-    category_names = {int(item["id"]): item["name"].strip().lower()
-                      for item in data.get("categories", [])}
-    image_ids = {int(item["id"]) for item in data.get("images", [])}
-    missing_images = [
-        item["file_name"] for item in data.get("images", [])
-        if not (image_dir / item["file_name"]).is_file()
-    ]
-    dataset = CocoSurfaceDataset(image_dir, annotation_file, image_size=image_size)
-    sample_image, sample_mask = dataset[0]
-    class_pixels = {
-        "background": int((sample_mask == 0).sum()),
-        "wall": int((sample_mask == 1).sum()),
-        "floor": int((sample_mask == 2).sum()),
-    }
-    invalid_annotations = sum(
-        int(item["image_id"]) not in image_ids for item in data.get("annotations", [])
-    )
+def inspect_split(config: dict, split: str) -> dict:
+    dataset = create_dataset(config, split)
+    image, mask = dataset[0]
+    source = config["data"].get("format", "coco")
     return {
-        "images": len(data.get("images", [])),
-        "annotations": len(data.get("annotations", [])),
-        "categories": category_names,
-        "missing_images": len(missing_images),
-        "orphan_annotations": invalid_annotations,
-        "sample_tensor_shape": list(sample_image.shape),
-        "sample_mask_pixels": class_pixels,
+        "format": source,
+        "images": len(dataset),
+        "sample_tensor_shape": list(image.shape),
+        "sample_mask_shape": list(mask.shape),
+        "sample_mask_pixels": {
+            "background": int((mask == 0).sum()),
+            "wall": int((mask == 1).sum()),
+            "floor": int((mask == 2).sum()),
+        },
     }
 
 
@@ -51,17 +34,14 @@ def main() -> None:
     with Path(args.config).open("r", encoding="utf-8") as handle:
         config = yaml.safe_load(handle)
 
+    splits = ("train", "test") if config["data"].get("format") == "ade20k" else (
+        "train", "valid", "test"
+    )
     failures = []
-    for split in ("train", "valid", "test"):
-        image_dir = config["data"][f"{split}_images"]
-        annotation_file = config["data"][f"{split}_annotations"]
+    for split in splits:
         try:
-            result = inspect_split(
-                image_dir, annotation_file, int(config["training"]["image_size"])
-            )
+            result = inspect_split(config, split)
             print(f"{split}: {json.dumps(result, indent=2)}")
-            if result["missing_images"] or result["orphan_annotations"]:
-                failures.append(split)
         except Exception as error:
             print(f"{split}: ERROR: {error}")
             failures.append(split)

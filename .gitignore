@@ -10,5 +10,6 @@ results/
 checkpoints/
 *.pt
 *.pth
+*.zip
 .DS_Store
 configs/local.yaml

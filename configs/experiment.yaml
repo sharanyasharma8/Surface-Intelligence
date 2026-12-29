@@ -1,10 +1,10 @@
 data:
-  train_images: data/wall-floor/train
-  train_annotations: data/wall-floor/train/_annotations.coco.json
-  valid_images: data/wall-floor/valid
-  valid_annotations: data/wall-floor/valid/_annotations.coco.json
-  test_images: data/wall-floor/test
-  test_annotations: data/wall-floor/test/_annotations.coco.json
+  format: ade20k
+  train_images: data/ADEChallengeData2016/images/training
+  train_annotations: data/ADEChallengeData2016/annotations/training
+  test_images: data/ADEChallengeData2016/images/validation
+  test_annotations: data/ADEChallengeData2016/annotations/validation
+  validation_fraction: 0.1
 
 training:
   image_size: 512
