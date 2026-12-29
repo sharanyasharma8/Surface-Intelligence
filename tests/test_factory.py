@@ -49,6 +49,7 @@ def test_ade_train_validation_split_is_deterministic(tmp_path):
     config = {
         "data": {
             "format": "ade20k",
+            "validation_fraction": 0.2,
             "train_images": str(image_dir),
             "train_annotations": str(mask_dir),
             "validation_fraction": 0.2,
