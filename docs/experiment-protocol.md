@@ -90,7 +90,7 @@ A class absent from the ground truth can have an undefined IoU in isolation. The
 
 The evaluator stores per-image wall/floor metrics and renders input, target and predicted masks for the lowest-scoring examples.
 
-For the pilot, the repository exports contact sheets and a blank condition-tag CSV from the exact deterministic held-out sample. Inspect the images and manually complete the conditions column before calculating condition summaries.
+For the pilot, the repository exports contact sheets from the deterministic held-out sample. The current 32-image pilot has manually reviewed tags committed at configs/condition_tags.csv. These are coarse visual descriptors, not additional pixel-level ground truth; extend them only after inspecting the exact held-out images.
 
 Condition-based summaries require a reviewed CSV at configs/condition_tags.csv. Use the exact relative filename from the held-out split and semicolon-separated tags. Suggested tags include:
 

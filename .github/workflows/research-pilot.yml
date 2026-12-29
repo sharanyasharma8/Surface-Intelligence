@@ -37,19 +37,19 @@ jobs:
             --config configs/experiment.yaml \
             --limit 32 \
             --output results/condition-review
-      - name: Run six-model smoke experiment
+      - name: Run six-model research pilot
         run: |
           python scripts/run_experiments.py \
-            --max-train-images 64 \
-            --max-validation-images 24 \
+            --max-train-images 128 \
+            --max-validation-images 32 \
             --max-test-images 32 \
-            --epochs 2 \
-            --image-size 96 \
+            --epochs 3 \
+            --image-size 128 \
             --batch-size 4 \
             --threads 2 \
-            --no-pretrained \
-            --warmup 2 \
-            --iterations 5 \
+            --pretrained \
+            --warmup 3 \
+            --iterations 10 \
             --failure-limit 3
       - name: Build research report
         run: python scripts/build_research_report.py --results results
@@ -63,6 +63,7 @@ jobs:
             results/RESEARCH_REPORT.md
             results/experiment-matrix/**
             results/condition-review/**
+            results/unet-robust/best.pt
             results/*/config.json
             results/*/history.json
             results/*/test/metrics.json

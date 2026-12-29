@@ -90,7 +90,7 @@ The runner also supports deterministic sample limits and reduced settings for a 
 
 Pilot results must be labelled with their sample counts, epochs and resolution. They are a pipeline/feasibility experiment, not a substitute for the full benchmark.
 
-A GitHub Actions workflow runs a compact six-run CPU smoke experiment when the workflow file changes or is manually dispatched. It trains every architecture/augmentation combination, records metrics and latency, and builds a research report from the six completed runs. Configurations, timing output, condition-review contact sheets and failure panels are saved as a downloadable Actions artifact. The smoke experiment validates the pipeline and is not a substitute for full-scale training or GPU measurements.
+A GitHub Actions workflow runs a compact six-run CPU research pilot when the workflow file changes or is manually dispatched. It trains every architecture/augmentation combination, records metrics and latency, adds manually reviewed condition summaries, and builds a report from the six completed runs. Configurations, timing output, contact sheets, the selected pilot checkpoint and failure panels are saved as a downloadable Actions artifact. The pilot validates the pipeline and is not a substitute for full-scale training or GPU measurements.
 
 ## Condition-based failure analysis
 
@@ -98,9 +98,7 @@ Export a contact-sheet set from the exact deterministic held-out sample:
 
     python scripts/export_condition_review.py --limit 200
 
-Inspect the contact sheets under results/condition-review/ and fill the conditions column in results/condition-review/condition_tags.csv. Copy the reviewed CSV to configs/condition_tags.csv. Use semicolon-separated tags such as low_light, strong_shadow, high_perspective, furniture_occlusion, reflective_floor, clutter and blur. Do not infer tags from augmentation settings; classify the actual images.
-
-When configs/condition_tags.csv is present, the experiment runner and standalone evaluator create per-condition metric summaries alongside aggregate results.
+The repository includes a manually reviewed 32-image pilot tag file at configs/condition_tags.csv. It distinguishes indoor/outdoor contexts and marks visible low-light, perspective, occlusion, reflection and clutter conditions. These tags are coarse visual annotations, not pixel-level ground truth. For a larger study, export new contact sheets and extend the tag file after inspecting the exact held-out sample. The experiment runner writes per-condition metric summaries when matching tags are available.
 
 ## Individual training runs
 

@@ -103,8 +103,42 @@ def build_report(results_dir: Path) -> str:
             "## Failure analysis",
             "",
             "Per-image scores and failure panels are stored in each run's test directory. "
-            "Condition summaries are included only when tags were manually reviewed and supplied.",
+            "Condition summaries below use a manually reviewed 32-image sample. Tags are descriptive visual annotations, not additional pixel-level ground truth.",
             "",
+        ]
+    )
+
+    condition_rows = []
+    for row in rows:
+        condition_path = (
+            results_dir / f"{row['model']}-{row['augmentation']}"
+            / "test" / "condition-summary.json"
+        )
+        if condition_path.is_file():
+            summary = read_json(condition_path)
+            for condition, values in sorted(summary.items()):
+                condition_rows.append(
+                    (row["model"], row["augmentation"], condition, values)
+                )
+
+    if condition_rows:
+        lines.extend(
+            [
+                "| Model | Augmentation | Condition | Images | Foreground mIoU |",
+                "|---|---|---|---:|---:|",
+            ]
+        )
+        for model, augmentation, condition, values in condition_rows:
+            lines.append(
+                f"| {model} | {augmentation} | {condition} "
+                f"| {values['images']} | {values['foreground_macro_iou']:.4f} |"
+            )
+        lines.append("")
+    else:
+        lines.extend(["No reviewed condition summaries were produced for this run.", ""])
+
+    lines.extend(
+        [
             "## Interpretation limits",
             "",
             "- ADE20K is a general scene-parsing dataset, not a specialist material-visualization dataset.",
