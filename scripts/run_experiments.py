@@ -250,7 +250,7 @@ def main() -> None:
                 evaluation_dir / "failure_cases", limit=args.failure_limit
             )
 
-            tags_path = Path("data/condition_tags.csv")
+            tags_path = Path("configs/condition_tags.csv")
             if tags_path.is_file():
                 condition_summary = summarize_conditions(
                     records, read_condition_tags(tags_path)

@@ -33,6 +33,13 @@ jobs:
       - name: Inspect dataset
         run: python scripts/inspect_dataset.py --config configs/experiment.yaml
 
+      - name: Export held-out condition review
+        run: |
+          python scripts/export_condition_review.py \
+            --config configs/experiment.yaml \
+            --limit 200 \
+            --output results/condition-review
+
       - name: Run six-model pilot
         run: |
           python scripts/run_experiments.py \
@@ -55,6 +62,7 @@ jobs:
           path: |
             results/run-config.json
             results/experiment-matrix/**
+            results/condition-review/**
             results/*/config.json
             results/*/history.json
             results/*/test/metrics.json

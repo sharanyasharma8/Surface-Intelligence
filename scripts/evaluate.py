@@ -24,7 +24,7 @@ def main() -> None:
     parser.add_argument("--checkpoint", required=True)
     parser.add_argument("--split", choices=("valid", "test"), default="test")
     parser.add_argument("--output", default=None)
-    parser.add_argument("--tags", default="data/condition_tags.csv")
+    parser.add_argument("--tags", default="configs/condition_tags.csv")
     parser.add_argument("--failure-limit", type=int, default=20)
     args = parser.parse_args()
 

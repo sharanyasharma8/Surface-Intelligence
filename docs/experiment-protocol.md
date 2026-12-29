@@ -50,7 +50,7 @@ Both models predict three logits per pixel: background, wall and floor. ADE20K v
 
 ## Augmentation conditions
 
-All transformations are paired: geometric changes applied to the input image must also be applied to its semantic mask. Masks use nearest-neighbour interpolation.
+All transformations are paired: geometric changes applied to the input image must also be applied to its semantic mask. Masks use nearest-neighbour interpolation. The fill value for newly exposed mask pixels during perspective augmentation is the dataset's void label.
 
 | Name | Policy |
 |---|---|
@@ -88,7 +88,9 @@ A class absent from the ground truth can have an undefined IoU in isolation. The
 
 The evaluator stores per-image wall/floor metrics and renders input, target and predicted masks for the lowest-scoring examples.
 
-Condition-based summaries require a manually reviewed CSV at data/condition_tags.csv. Use the exact filename from the split and semicolon-separated tags. Suggested tags include:
+For the pilot, the repository exports contact sheets and a blank condition-tag CSV from the exact deterministic held-out sample. Inspect the images and manually complete the conditions column before calculating condition summaries.
+
+Condition-based summaries require a reviewed CSV at configs/condition_tags.csv. Use the exact relative filename from the held-out split and semicolon-separated tags. Suggested tags include:
 
 - low_light
 - strong_shadow

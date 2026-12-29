@@ -84,7 +84,17 @@ The runner also supports deterministic sample limits and reduced settings for a 
 
 Pilot results must be labelled with their sample counts, epochs and resolution. They are a pipeline/feasibility experiment, not a substitute for the full benchmark.
 
-A GitHub Actions workflow runs the same six-run pilot on a CPU runner when the workflow file is added or manually dispatched. Its metrics, configurations, timing output and failure panels are saved as a downloadable Actions artifact. The hosted runner does not provide GPU measurements.
+A GitHub Actions workflow runs the same six-run pilot on a CPU runner when the workflow file is added or manually dispatched. Its metrics, configurations, timing output, condition-review contact sheets and failure panels are saved as a downloadable Actions artifact. The hosted runner does not provide GPU measurements.
+
+## Condition-based failure analysis
+
+Export a contact-sheet set from the exact deterministic held-out sample:
+
+    python scripts/export_condition_review.py --limit 200
+
+Inspect the contact sheets under results/condition-review/ and fill the conditions column in results/condition-review/condition_tags.csv. Copy the reviewed CSV to configs/condition_tags.csv. Use semicolon-separated tags such as low_light, strong_shadow, high_perspective, furniture_occlusion, reflective_floor, clutter and blur. Do not infer tags from augmentation settings; classify the actual images.
+
+When configs/condition_tags.csv is present, the experiment runner and standalone evaluator create per-condition metric summaries alongside aggregate results.
 
 ## Individual training runs
 
@@ -100,8 +110,6 @@ Evaluate a saved checkpoint:
     python scripts/evaluate.py --config configs/experiment.yaml --checkpoint results/unet-baseline/best.pt --split test
 
 Evaluation writes aggregate metrics, a per-image CSV and side-by-side failure panels for the lowest-scoring examples.
-
-For condition-based analysis, create data/condition_tags.csv with two columns: filename and conditions. Use semicolon-separated tags such as low_light, strong_shadow, high_perspective, furniture_occlusion, reflective_floor, clutter and blur. An example is provided at examples/condition-tags.example.csv. These tags must be assigned by inspecting the held-out images; the project does not infer them automatically.
 
 ## Interactive demo
 
