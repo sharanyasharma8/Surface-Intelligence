@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from scripts.build_research_report import build_report
+from surface_intelligence.evaluation.report import build_report
 
 
 def test_report_requires_all_six_runs(tmp_path):
