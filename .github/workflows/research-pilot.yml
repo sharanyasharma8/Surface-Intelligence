@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: surface-intelligence-research-pilot
+  group: surface-intelligence-research-pilot-final
   cancel-in-progress: true
 
 jobs:
