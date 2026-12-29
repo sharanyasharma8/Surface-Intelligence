@@ -60,6 +60,10 @@ The Roboflow wall/floor COCO adapter remains available for a separate experiment
 
 Nirwana's official Roboflow workspace publishes a Room Segmentation instance-segmentation dataset with 1,329 images and a single class named room (CC BY 4.0). This is useful for room-boundary context, but it does not contain separate wall and floor pixel labels. It is therefore not used as wall/floor ground truth or mixed into this project's architecture comparison. The project uses ADE20K for the labelled wall/floor experiment. A separate Nirwana room-boundary task could be explored later, but its metrics would answer a different question.
 
+## Expanded repeated-seed validation
+
+The research-validation workflow repeats the six-run matrix across three random seeds, keeps a fixed 32-image pilot sample, evaluates every resulting model on the full ADE20K labelled validation partition, and reports mean/standard deviation and paired hierarchical bootstrap intervals. It remains CPU-only and uses a reduced training budget; it is not a full-scale GPU study.
+
 ## Completed CPU research pilot
 
 A six-run ADE20K pilot was completed on December 29, 2026. It used 64 training images, 24 internal model-selection images, 32 held-out validation images, two epochs, 96 px inputs, batch size 4 and no pretrained encoders. The run executed on CPU with two PyTorch threads.

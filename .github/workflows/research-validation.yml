@@ -1,0 +1,107 @@
+name: research-validation
+
+on:
+  push:
+    paths:
+      - ".github/workflows/research-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: surface-intelligence-research-validation
+  cancel-in-progress: true
+
+jobs:
+  validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: astral-sh/setup-uv@v5
+      - name: Install CPU dependencies
+        run: |
+          uv pip install --system torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          uv pip install --system -e ".[dev]"
+      - name: Download ADE20K
+        run: python scripts/download_ade20k.py
+      - name: Inspect dataset
+        run: python scripts/inspect_dataset.py --config configs/experiment.yaml
+      - name: Export review sheets
+        run: |
+          python scripts/export_condition_review.py \
+            --config configs/experiment.yaml \
+            --limit 32 \
+            --output results/condition-review
+      - name: Train repeated-seed matrices and evaluate the full held-out set
+        run: |
+          for seed in 21 42 84; do
+            python scripts/run_experiments.py \
+              --output "results/seed-$seed" \
+              --seed "$seed" \
+              --test-seed 3042 \
+              --max-train-images 64 \
+              --max-validation-images 24 \
+              --max-test-images 32 \
+              --epochs 2 \
+              --image-size 96 \
+              --batch-size 4 \
+              --threads 2 \
+              --no-pretrained \
+              --warmup 2 \
+              --iterations 5 \
+              --failure-limit 3
+
+            python scripts/select_best_checkpoint.py --results "results/seed-$seed"
+
+            for model in unet deeplabv3; do
+              for augmentation in baseline photometric robust; do
+                python scripts/evaluate.py \
+                  --config configs/experiment.yaml \
+                  --checkpoint "results/seed-$seed/$model-$augmentation/best.pt" \
+                  --split test \
+                  --output "results/full-heldout/seed-$seed-$model-$augmentation" \
+                  --tags configs/condition_tags.csv \
+                  --failure-limit 5
+              done
+            done
+
+            python scripts/render_comparison.py \
+              --config configs/experiment.yaml \
+              --checkpoint "results/seed-$seed/selected-checkpoint/best.pt" \
+              --image-filename ADE_val_00001909.jpg \
+              --surface floor \
+              --output "results/material-comparison/seed-$seed"
+          done
+      - name: Aggregate repeated-seed results
+        run: |
+          python scripts/aggregate_research.py \
+            --results results \
+            --seeds 21 42 84 \
+            --iterations 10000
+          python scripts/build_repeated_seed_report.py --results results
+      - name: Upload repeated-seed research
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surface-intelligence-repeated-seed-research
+          path: |
+            results/aggregate/**
+            results/full-heldout/**
+            results/material-comparison/**
+            results/condition-review/**
+            results/seed-*/run-config.json
+            results/seed-*/experiment-matrix/**
+            results/seed-*/selected-checkpoint/**
+            results/seed-*/*/history.json
+            results/seed-*/*/config.json
+            results/seed-*/*/test/metrics.json
+            results/seed-*/*/test/benchmark.json
+            results/seed-*/*/test/per-image-metrics.csv
+            results/seed-*/*/test/condition-summary.json
+          if-no-files-found: ignore
+          retention-days: 30

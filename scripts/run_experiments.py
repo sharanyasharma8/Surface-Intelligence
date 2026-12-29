@@ -94,6 +94,8 @@ def main() -> None:
     parser.add_argument("--iterations", type=int, default=None)
     parser.add_argument("--failure-limit", type=int, default=20)
     parser.add_argument("--threads", type=int, default=None)
+    parser.add_argument("--seed", type=int, default=None)
+    parser.add_argument("--test-seed", type=int, default=None)
     args = parser.parse_args()
 
     with Path(args.config).open("r", encoding="utf-8") as handle:
@@ -121,8 +123,11 @@ def main() -> None:
     if args.failure_limit < 0:
         raise ValueError("failure-limit cannot be negative")
 
-    settings["seed"] = int(settings["seed"])
+    settings["seed"] = int(settings["seed"] if args.seed is None else args.seed)
     seed = settings["seed"]
+    test_seed = args.test_seed if args.test_seed is not None else seed + 3000
+    if seed < 0 or test_seed < 0:
+        raise ValueError("Seeds must be non-negative")
     device_setting = settings.get("device", "auto")
     device = torch.device(
         "cuda" if device_setting == "auto" and torch.cuda.is_available()
@@ -137,7 +142,7 @@ def main() -> None:
 
     output_root = Path(args.output)
     test_dataset = create_evaluation_dataset(config, "test")
-    test_dataset = sample_subset(test_dataset, args.max_test_images, seed + 3000)
+    test_dataset = sample_subset(test_dataset, args.max_test_images, test_seed)
     if len(test_dataset) == 0:
         raise ValueError("The held-out evaluation split is empty")
 
@@ -172,6 +177,7 @@ def main() -> None:
         "batch_size": settings["batch_size"],
         "pretrained": settings["pretrained"],
         "seed": seed,
+        "test_seed": test_seed,
         "device": str(device),
         "torch_cpu_threads": torch.get_num_threads(),
         "benchmark_warmup": warmup,

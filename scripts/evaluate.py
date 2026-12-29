@@ -7,6 +7,8 @@ from pathlib import Path
 import yaml
 from torch.utils.data import DataLoader
 
+from surface_intelligence.evaluation.evaluation_config import evaluation_config
+
 from surface_intelligence.data.factory import create_evaluation_dataset
 from surface_intelligence.evaluation.failure_analysis import (
     evaluate_with_per_image,
@@ -31,6 +33,7 @@ def main() -> None:
     with Path(args.config).open("r", encoding="utf-8") as handle:
         config = yaml.safe_load(handle)
     model, checkpoint_config, device = load_checkpoint(args.checkpoint)
+    config = evaluation_config(config, checkpoint_config)
     dataset = create_evaluation_dataset(config, args.split)
     loader = DataLoader(
         dataset,

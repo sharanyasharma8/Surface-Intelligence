@@ -20,5 +20,7 @@ jobs:
       - run: python scripts/build_research_report.py --help
       - run: python scripts/select_best_checkpoint.py --help
       - run: python scripts/render_comparison.py --help
+      - run: python scripts/aggregate_research.py --help
+      - run: python scripts/build_repeated_seed_report.py --help
       - run: python scripts/export_condition_review.py --help
       - run: pytest
