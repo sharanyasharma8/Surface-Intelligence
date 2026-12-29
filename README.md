@@ -62,7 +62,7 @@ Nirwana's official Roboflow workspace publishes a Room Segmentation instance-seg
 
 ## Full-scale GPU protocol
 
-The reproducible full-data, 512 px, 30-epoch, pretrained-encoder, three-seed CUDA procedure is documented in [docs/full-scale-protocol.md](docs/full-scale-protocol.md). The experiment runner now accepts an explicit device override so CUDA runs fail clearly when no GPU is available.
+The reproducible full-data, 512 px, 30-epoch, pretrained-encoder, three-seed CUDA procedure is documented in [docs/full-scale-protocol.md](docs/full-scale-protocol.md) and provided as a [runnable notebook](notebooks/full_scale_research.ipynb). The experiment runner accepts an explicit `--device cuda` option so CUDA runs fail clearly when no GPU is available.
 
 ## Expanded repeated-seed validation
 
