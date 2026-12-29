@@ -1,0 +1,66 @@
+name: research-pilot
+
+on:
+  push:
+    paths:
+      - ".github/workflows/research-pilot.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - uses: astral-sh/setup-uv@v5
+
+      - name: Install CPU dependencies
+        run: |
+          uv pip install --system torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          uv pip install --system -e ".[dev]"
+
+      - name: Download ADE20K
+        run: python scripts/download_ade20k.py
+
+      - name: Inspect dataset
+        run: python scripts/inspect_dataset.py --config configs/experiment.yaml
+
+      - name: Run six-model pilot
+        run: |
+          python scripts/run_experiments.py \
+            --max-train-images 600 \
+            --max-validation-images 100 \
+            --max-test-images 200 \
+            --epochs 5 \
+            --image-size 128 \
+            --batch-size 4 \
+            --no-pretrained \
+            --warmup 5 \
+            --iterations 20 \
+            --failure-limit 5
+
+      - name: Upload pilot results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surface-intelligence-research-pilot
+          path: |
+            results/run-config.json
+            results/experiment-matrix/**
+            results/*/config.json
+            results/*/history.json
+            results/*/test/metrics.json
+            results/*/test/benchmark.json
+            results/*/test/per-image-metrics.csv
+            results/*/test/condition-summary.json
+            results/*/test/failure_cases/**
+          if-no-files-found: ignore
+          retention-days: 30

@@ -1,4 +1,4 @@
-"""Run the full architecture and augmentation comparison."""
+"""Run the architecture and augmentation comparison."""
 
 import argparse
 import csv
@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import torch
 import yaml
-from torch.utils.data import DataLoader
+from torch.utils.data import DataLoader, Subset
 
 from surface_intelligence.data.factory import (
     create_evaluation_dataset,
@@ -38,6 +38,21 @@ def seed_worker(worker_id: int) -> None:
     random.seed(seed)
 
 
+def sample_subset(dataset, limit: int | None, seed: int):
+    if limit is None:
+        return dataset
+    if limit < 1:
+        raise ValueError("Sample limits must be positive")
+
+    count = min(len(dataset), limit)
+    generator = torch.Generator().manual_seed(seed)
+    indices = torch.randperm(len(dataset), generator=generator)[:count].tolist()
+    subset = Subset(dataset, indices)
+    if hasattr(dataset, "images"):
+        subset.images = [dataset.images[index] for index in indices]
+    return subset
+
+
 def write_summary(rows: list[dict], output_dir: Path) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     with (output_dir / "summary.json").open("w", encoding="utf-8") as handle:
@@ -51,7 +66,17 @@ def write_summary(rows: list[dict], output_dir: Path) -> None:
         "test_foreground_macro_dice",
         "test_wall_iou",
         "test_floor_iou",
+        "train_images",
+        "model_selection_images",
+        "test_images",
+        "epochs",
+        "image_size",
+        "batch_size",
+        "seed",
+        "device",
         "benchmark_latency_ms_mean",
+        "benchmark_latency_ms_median",
+        "benchmark_latency_ms_p90",
         "benchmark_throughput_images_per_second",
         "peak_gpu_memory_mb",
     ]
@@ -70,6 +95,17 @@ def main() -> None:
     parser.add_argument(
         "--augmentations", nargs="+", choices=AUGMENTATIONS, default=list(AUGMENTATIONS)
     )
+    parser.add_argument("--max-train-images", type=int, default=None)
+    parser.add_argument("--max-validation-images", type=int, default=None)
+    parser.add_argument("--max-test-images", type=int, default=None)
+    parser.add_argument("--epochs", type=int, default=None)
+    parser.add_argument("--image-size", type=int, default=None)
+    parser.add_argument("--batch-size", type=int, default=None)
+    parser.add_argument(
+        "--pretrained", action=argparse.BooleanOptionalAction, default=None
+    )
+    parser.add_argument("--warmup", type=int, default=None)
+    parser.add_argument("--iterations", type=int, default=None)
     parser.add_argument("--failure-limit", type=int, default=20)
     args = parser.parse_args()
 
@@ -77,14 +113,43 @@ def main() -> None:
         config = yaml.safe_load(handle)
 
     settings = config["training"]
-    seed = int(settings["seed"])
+    if args.epochs is not None:
+        settings["epochs"] = args.epochs
+    if args.image_size is not None:
+        settings["image_size"] = args.image_size
+    if args.batch_size is not None:
+        settings["batch_size"] = args.batch_size
+    if args.pretrained is not None:
+        settings["pretrained"] = args.pretrained
+
+    if settings["epochs"] < 1 or settings["image_size"] < 32 or settings["batch_size"] < 1:
+        raise ValueError("Epochs, batch size and image size must be positive (image size >= 32)")
+    for limit in (
+        args.max_train_images,
+        args.max_validation_images,
+        args.max_test_images,
+    ):
+        if limit is not None and limit < 1:
+            raise ValueError("Sample limits must be positive")
+    if args.failure_limit < 0:
+        raise ValueError("failure-limit cannot be negative")
+
+    settings["seed"] = int(settings["seed"])
+    seed = settings["seed"]
     device_setting = settings.get("device", "auto")
     device = torch.device(
         "cuda" if device_setting == "auto" and torch.cuda.is_available()
         else "cpu" if device_setting == "auto" else device_setting
     )
+    if device.type == "cuda" and not torch.cuda.is_available():
+        raise RuntimeError("CUDA was requested but is not available")
+
     output_root = Path(args.output)
     test_dataset = create_evaluation_dataset(config, "test")
+    test_dataset = sample_subset(test_dataset, args.max_test_images, seed + 3000)
+    if len(test_dataset) == 0:
+        raise ValueError("The held-out evaluation split is empty")
+
     test_loader = DataLoader(
         test_dataset,
         batch_size=settings["batch_size"],
@@ -94,16 +159,47 @@ def main() -> None:
     )
     sample_images, _ = next(iter(test_loader))
     benchmark_settings = config.get("benchmark", {})
-    warmup = int(benchmark_settings.get("warmup", 10))
-    iterations = int(benchmark_settings.get("iterations", 50))
-    rows = []
+    warmup = (
+        args.warmup if args.warmup is not None
+        else int(benchmark_settings.get("warmup", 10))
+    )
+    iterations = (
+        args.iterations if args.iterations is not None
+        else int(benchmark_settings.get("iterations", 50))
+    )
+    if warmup < 0 or iterations < 1:
+        raise ValueError("Warm-up cannot be negative and iterations must be positive")
 
+    run_settings = {
+        "models": args.models,
+        "augmentations": args.augmentations,
+        "max_train_images": args.max_train_images,
+        "max_validation_images": args.max_validation_images,
+        "max_test_images": args.max_test_images,
+        "epochs": settings["epochs"],
+        "image_size": settings["image_size"],
+        "batch_size": settings["batch_size"],
+        "pretrained": settings["pretrained"],
+        "seed": seed,
+        "device": str(device),
+        "benchmark_warmup": warmup,
+        "benchmark_iterations": iterations,
+    }
+    output_root.mkdir(parents=True, exist_ok=True)
+    with (output_root / "run-config.json").open("w", encoding="utf-8") as handle:
+        json.dump({"config": config, "run": run_settings}, handle, indent=2)
+
+    rows = []
     for model_name in args.models:
         for augmentation in args.augmentations:
             print(f"\nStarting {model_name} with {augmentation} augmentation")
             seed_everything(seed)
             train_data, valid_data = create_train_validation_subsets(
                 config, augmentation
+            )
+            train_data = sample_subset(train_data, args.max_train_images, seed + 1000)
+            valid_data = sample_subset(
+                valid_data, args.max_validation_images, seed + 2000
             )
             generator = torch.Generator().manual_seed(seed)
             loader_options = {
@@ -125,16 +221,24 @@ def main() -> None:
             ).to(device)
 
             run_dir = output_root / f"{model_name}-{augmentation}"
+            run_dir.mkdir(parents=True, exist_ok=True)
             run_config = dict(config)
             run_config["run"] = {
+                **run_settings,
                 "model": model_name,
                 "augmentation": augmentation,
-                "seed": seed,
+                "train_images": len(train_data),
+                "model_selection_images": len(valid_data),
+                "test_images": len(test_dataset),
             }
+            with (run_dir / "config.json").open("w", encoding="utf-8") as handle:
+                json.dump(run_config, handle, indent=2)
+
             training_summary = train_model(
                 model, train_loader, valid_loader, run_config,
                 model_name, run_dir, device
             )
+            del model
 
             best_model, checkpoint_config, checkpoint_device = load_checkpoint(
                 run_dir / "best.pt", device=device
@@ -157,7 +261,7 @@ def main() -> None:
             write_per_image_csv(records, evaluation_dir / "per-image-metrics.csv")
             save_failure_cases(
                 best_model, test_dataset, records, checkpoint_device,
-                evaluation_dir / "failure_cases", limit=max(0, args.failure_limit)
+                evaluation_dir / "failure_cases", limit=args.failure_limit
             )
 
             tags_path = Path("data/condition_tags.csv")
@@ -182,18 +286,29 @@ def main() -> None:
                 "test_wall_dice": wall["dice"],
                 "test_floor_iou": floor["iou"],
                 "test_floor_dice": floor["dice"],
+                "train_images": len(train_data),
+                "model_selection_images": len(valid_data),
                 "test_images": len(records),
+                "epochs": settings["epochs"],
+                "image_size": settings["image_size"],
+                "batch_size": settings["batch_size"],
+                "seed": seed,
+                "device": benchmark["device_name"],
                 "benchmark_latency_ms_mean": benchmark["latency_ms_mean"],
+                "benchmark_latency_ms_median": benchmark["latency_ms_median"],
+                "benchmark_latency_ms_p90": benchmark["latency_ms_p90"],
                 "benchmark_throughput_images_per_second": (
                     benchmark["throughput_images_per_second"]
                 ),
                 "peak_gpu_memory_mb": benchmark["peak_gpu_memory_mb"],
-                "device": benchmark["device_name"],
                 "checkpoint": str(run_dir / "best.pt"),
             }
             rows.append(row)
             write_summary(rows, output_root / "experiment-matrix")
             print(json.dumps(row, indent=2))
+            del best_model
+            if device.type == "cuda":
+                torch.cuda.empty_cache()
 
     print(f"\nExperiment matrix saved to {output_root / 'experiment-matrix'}")
 
