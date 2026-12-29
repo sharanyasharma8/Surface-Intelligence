@@ -9,7 +9,7 @@
 
 ## Dataset and label mapping
 
-The primary source is the ADE20K A-150 Scene Parsing release. The archive provides 20,210 annotated training images and 2,000 annotated validation images. The official test annotations are not included in the public archive.
+The primary source is the ADE20K A-150 Scene Parsing release. An independent indoor-only confirmatory benchmark using NYU Depth V2 is specified in docs/nyu-indoor-confirmatory.md, but is not part of the current ADE20K results. The archive provides 20,210 annotated training images and 2,000 annotated validation images. The official test annotations are not included in the public archive.
 
 The project remaps the indexed ADE20K mask labels to three classes and an ignore label:
 

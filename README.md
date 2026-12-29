@@ -64,6 +64,10 @@ Nirwana's official Roboflow workspace publishes a Room Segmentation instance-seg
 
 The reproducible full-data, 512 px, 30-epoch, pretrained-encoder, three-seed CUDA procedure is documented in [docs/full-scale-protocol.md](docs/full-scale-protocol.md) and provided as a [runnable notebook](notebooks/full_scale_research.ipynb). The experiment runner accepts an explicit `--device cuda` option so CUDA runs fail clearly when no GPU is available.
 
+## Indoor-only confirmatory benchmark
+
+An independent [NYU Depth V2 confirmatory protocol](docs/nyu-indoor-confirmatory.md) is documented to address the indoor/outdoor domain mismatch in ADE20K. It is a separate benchmark and has not been executed or mixed into ADE20K results.
+
 ## Expanded repeated-seed validation
 
 The research-validation workflow repeats the six-run matrix across three random seeds, keeps a fixed 32-image pilot sample, evaluates every resulting model on the full ADE20K labelled validation partition, and reports mean/standard deviation and paired hierarchical bootstrap intervals. It remains CPU-only and uses a reduced training budget; it is not a full-scale GPU study.
