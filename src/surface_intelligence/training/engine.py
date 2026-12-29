@@ -24,6 +24,12 @@ def seed_everything(seed: int) -> None:
         torch.backends.cudnn.benchmark = False
 
 
+def save_checkpoint(checkpoint: dict, path: Path) -> None:
+    temporary_path = path.with_suffix(path.suffix + ".tmp")
+    torch.save(checkpoint, temporary_path)
+    temporary_path.replace(path)
+
+
 def train_model(
     model: torch.nn.Module,
     train_loader: DataLoader,
@@ -32,6 +38,7 @@ def train_model(
     model_name: str,
     output_dir: str | Path,
     device: torch.device,
+    resume: bool = False,
 ) -> dict:
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -47,8 +54,39 @@ def train_model(
     )
     best_score = -1.0
     history = []
+    start_epoch = 1
+    last_path = output_dir / "last.pt"
 
-    for epoch in range(1, int(settings["epochs"]) + 1):
+    if resume and last_path.is_file():
+        checkpoint = torch.load(last_path, map_location=device, weights_only=False)
+        if checkpoint.get("model_name") != model_name:
+            raise ValueError("Resume checkpoint belongs to a different model")
+        required = ("optimizer_state_dict", "scheduler_state_dict", "history")
+        if any(key not in checkpoint for key in required):
+            raise ValueError(
+                "Resume checkpoint does not contain training state; "
+                "start this experiment with a fresh output directory"
+            )
+        saved_settings = checkpoint["config"]["training"]
+        for key in (
+            "epochs",
+            "image_size",
+            "batch_size",
+            "learning_rate",
+            "weight_decay",
+            "dice_weight",
+        ):
+            if saved_settings.get(key) != settings.get(key):
+                raise ValueError(f"Cannot resume after changing training setting: {key}")
+        model.load_state_dict(checkpoint["model_state_dict"])
+        optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
+        scheduler.load_state_dict(checkpoint["scheduler_state_dict"])
+        history = checkpoint["history"]
+        best_score = float(checkpoint["best_validation_foreground_macro_iou"])
+        start_epoch = int(checkpoint["epoch"]) + 1
+        print(f"Resuming {model_name} from epoch {start_epoch}")
+
+    for epoch in range(start_epoch, int(settings["epochs"]) + 1):
         model.train()
         losses = []
         for images, masks in train_loader:
@@ -86,14 +124,25 @@ def train_model(
             "epoch": epoch,
             "validation_metrics": validation,
         }
-        torch.save(checkpoint, output_dir / "last.pt")
-
         score = validation["foreground_macro_iou"]
         if score > best_score:
             best_score = score
-            torch.save(checkpoint, output_dir / "best.pt")
+            save_checkpoint(checkpoint, output_dir / "best.pt")
+
+        last_checkpoint = {
+            **checkpoint,
+            "best_validation_foreground_macro_iou": best_score,
+            "history": history,
+            "optimizer_state_dict": optimizer.state_dict(),
+            "scheduler_state_dict": scheduler.state_dict(),
+        }
+        save_checkpoint(last_checkpoint, last_path)
 
         with (output_dir / "history.json").open("w", encoding="utf-8") as handle:
             json.dump(history, handle, indent=2)
 
-    return {"best_validation_foreground_macro_iou": best_score, "epochs": len(history)}
+    return {
+        "best_validation_foreground_macro_iou": best_score,
+        "epochs": len(history),
+        "resumed_from_epoch": start_epoch - 1,
+    }
