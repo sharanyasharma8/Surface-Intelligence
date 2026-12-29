@@ -10,10 +10,17 @@ from PIL import Image, ImageEnhance, ImageFilter
 AUGMENTATION_POLICIES = ("baseline", "photometric", "robust")
 
 
-def augment_pair(image: Image.Image, mask: Image.Image, policy: str) -> tuple[Image.Image, Image.Image]:
-    """Apply the same geometric transform to an image and its mask."""
+def augment_pair(
+    image: Image.Image,
+    mask: Image.Image,
+    policy: str,
+    mask_fill_value: int = 0,
+) -> tuple[Image.Image, Image.Image]:
+    """Apply paired image/mask transforms while preserving the mask's void value."""
     if policy not in AUGMENTATION_POLICIES:
         raise ValueError(f"Unknown augmentation policy: {policy}")
+    if not 0 <= mask_fill_value <= 255:
+        raise ValueError("mask_fill_value must fit in an 8-bit mask")
 
     image = image.copy()
     mask = mask.copy()
@@ -57,7 +64,8 @@ def augment_pair(image: Image.Image, mask: Image.Image, policy: str) -> tuple[Im
             )
             mask_array = cv2.warpPerspective(
                 np.asarray(mask), transform, (width, height),
-                flags=cv2.INTER_NEAREST, borderMode=cv2.BORDER_CONSTANT, borderValue=0
+                flags=cv2.INTER_NEAREST, borderMode=cv2.BORDER_CONSTANT,
+                borderValue=int(mask_fill_value)
             )
             image = Image.fromarray(image_array)
             mask = Image.fromarray(mask_array.astype(np.uint8))

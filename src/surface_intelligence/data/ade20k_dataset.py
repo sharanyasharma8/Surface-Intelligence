@@ -102,7 +102,9 @@ class ADE20KSurfaceDataset(Dataset):
         mask = mask.resize(size, Image.Resampling.NEAREST)
 
         if self.augmentation:
-            image, mask = augment_pair(image, mask, self.augmentation)
+            image, mask = augment_pair(
+                image, mask, self.augmentation, mask_fill_value=IGNORE_INDEX
+            )
 
         image_array = np.asarray(image, dtype=np.float32) / 255.0
         mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)
