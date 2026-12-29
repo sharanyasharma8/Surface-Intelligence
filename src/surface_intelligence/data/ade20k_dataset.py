@@ -11,6 +11,7 @@ from surface_intelligence.data.augmentations import augment_pair
 
 
 ADE20K_LABELS = {"wall": 1, "floor": 4}
+IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png"}
 
 
 class ADE20KSurfaceDataset(Dataset):
@@ -41,20 +42,25 @@ class ADE20KSurfaceDataset(Dataset):
         if self.image_size < 32:
             raise ValueError("image_size must be at least 32")
 
-        suffixes = {".jpg", ".jpeg", ".png"}
         paths = sorted(
             path for path in self.image_dir.rglob("*")
-            if path.is_file() and path.suffix.lower() in suffixes
+            if path.is_file() and path.suffix.lower() in IMAGE_SUFFIXES
         )
         self.samples = []
-        self.images = []
-
+        missing_masks = []
         for image_path in paths:
             relative_path = image_path.relative_to(self.image_dir)
             mask_path = self.annotation_dir / relative_path.with_suffix(".png")
             if mask_path.is_file():
                 self.samples.append((image_path, mask_path, relative_path.as_posix()))
+            else:
+                missing_masks.append(relative_path.as_posix())
 
+        if missing_masks:
+            preview = ", ".join(missing_masks[:5])
+            raise ValueError(
+                f"{len(missing_masks)} images have no matching PNG mask. Examples: {preview}"
+            )
         if not self.samples:
             raise ValueError(
                 f"No matching ADE20K image and PNG mask pairs found in "
@@ -86,6 +92,8 @@ class ADE20KSurfaceDataset(Dataset):
         with Image.open(image_path) as source:
             image = source.convert("RGB")
         mask = self._semantic_mask(mask_path)
+        if image.size != mask.size:
+            raise ValueError(f"Image and annotation dimensions do not match: {image_path}")
 
         size = (self.image_size, self.image_size)
         image = image.resize(size, Image.Resampling.BILINEAR)

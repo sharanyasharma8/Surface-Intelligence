@@ -5,23 +5,25 @@ import numpy as np
 
 
 def order_corners(points: np.ndarray | list) -> np.ndarray:
-    """Return corners ordered top-left, top-right, bottom-right, bottom-left."""
-    points = np.asarray(points, dtype=np.float32).reshape(4, 2)
-    sums = points.sum(axis=1)
-    differences = np.diff(points, axis=1).reshape(-1)
-    ordered = np.array(
-        [
-            points[np.argmin(sums)],
-            points[np.argmin(differences)],
-            points[np.argmax(sums)],
-            points[np.argmax(differences)],
-        ],
-        dtype=np.float32,
-    )
-    if len(np.unique(ordered, axis=0)) != 4:
+    """Order four convex points clockwise from the upper-left point."""
+    points = np.asarray(points, dtype=np.float32)
+    if points.size != 8 or not np.isfinite(points).all():
+        raise ValueError("Exactly four finite corner points are required")
+    points = points.reshape(4, 2)
+    if len(np.unique(points, axis=0)) != 4:
         raise ValueError("The four corner points must be distinct")
-    if not cv2.isContourConvex(ordered.reshape(-1, 1, 2).astype(np.int32)):
+
+    center = points.mean(axis=0)
+    angles = np.arctan2(points[:, 1] - center[1], points[:, 0] - center[0])
+    ordered = points[np.argsort(angles)]
+    start = int(np.argmin(ordered.sum(axis=1)))
+    ordered = np.roll(ordered, -start, axis=0).astype(np.float32)
+
+    contour = ordered.reshape(-1, 1, 2).astype(np.int32)
+    if not cv2.isContourConvex(contour):
         raise ValueError("Corner points must form a convex quadrilateral")
+    if abs(float(cv2.contourArea(contour))) < 1.0:
+        raise ValueError("Corner points must enclose a non-zero area")
     return ordered
 
 
@@ -34,6 +36,8 @@ def estimate_quadrilateral(mask: np.ndarray, min_area_ratio: float = 0.05) -> di
     values = np.asarray(mask)
     if values.ndim != 2:
         raise ValueError("Surface mask must be a two-dimensional array")
+    if not 0.0 <= min_area_ratio <= 1.0:
+        raise ValueError("min_area_ratio must be between 0 and 1")
     binary = (values > 0).astype(np.uint8)
     height, width = binary.shape
     image_area = float(height * width)
@@ -63,7 +67,10 @@ def estimate_quadrilateral(mask: np.ndarray, min_area_ratio: float = 0.05) -> di
         approximation = cv2.approxPolyDP(contour, fraction * perimeter, True)
         if len(approximation) == 4:
             candidate = approximation.reshape(4, 2).astype(np.float32)
-            fit_ratio = min(1.0, abs(float(cv2.contourArea(approximation))) / max(area, 1.0))
+            fit_ratio = min(
+                1.0,
+                abs(float(cv2.contourArea(approximation))) / max(area, 1.0),
+            )
             break
 
     if candidate is None:
@@ -76,6 +83,8 @@ def estimate_quadrilateral(mask: np.ndarray, min_area_ratio: float = 0.05) -> di
         "corners": order_corners(candidate),
         "area_ratio": area_ratio,
         "contour_fit": fit_ratio,
-        "confidence_heuristic": float(np.clip(fit_ratio * min(1.0, area_ratio / 0.2), 0, 1)),
+        "confidence_heuristic": float(
+            np.clip(fit_ratio * min(1.0, area_ratio / 0.2), 0, 1)
+        ),
         "note": "Heuristic geometry score; inspect the corners before rendering.",
     }

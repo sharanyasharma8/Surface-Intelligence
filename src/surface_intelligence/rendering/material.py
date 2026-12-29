@@ -26,6 +26,7 @@ def render_material(
     tile_size: int = 128,
     opacity: float = 0.88,
     lighting_strength: float = 0.35,
+    texture_rotation: float = 0.0,
 ) -> np.ndarray:
     """Project a repeated texture into a surface quadrilateral.
 
@@ -47,6 +48,8 @@ def render_material(
         raise ValueError("opacity must be between 0 and 1")
     if not 0 <= lighting_strength <= 1:
         raise ValueError("lighting_strength must be between 0 and 1")
+    if not np.isfinite(texture_rotation):
+        raise ValueError("texture_rotation must be finite")
 
     destination = order_corners(corners)
     source = np.array(
@@ -55,9 +58,26 @@ def render_material(
     )
     transform = cv2.getPerspectiveTransform(source, destination)
     repeated = tile_texture(texture, height, width, tile_size)
+
+    if texture_rotation % 360:
+        rotation = cv2.getRotationMatrix2D(
+            (width / 2.0, height / 2.0), float(texture_rotation), 1.0
+        )
+        repeated = cv2.warpAffine(
+            repeated,
+            rotation,
+            (width, height),
+            flags=cv2.INTER_LINEAR,
+            borderMode=cv2.BORDER_WRAP,
+        )
+
     warped = cv2.warpPerspective(
-        repeated, transform, (width, height), flags=cv2.INTER_LINEAR,
-        borderMode=cv2.BORDER_CONSTANT, borderValue=(0, 0, 0)
+        repeated,
+        transform,
+        (width, height),
+        flags=cv2.INTER_LINEAR,
+        borderMode=cv2.BORDER_CONSTANT,
+        borderValue=(0, 0, 0),
     )
     polygon = np.zeros((height, width), dtype=np.uint8)
     cv2.fillConvexPoly(polygon, np.round(destination).astype(np.int32), 1)

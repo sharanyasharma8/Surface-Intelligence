@@ -41,6 +41,7 @@ checkpoint_path = st.sidebar.text_input(
 surface_name = st.sidebar.selectbox("Surface", ["floor", "wall"])
 auto_geometry = st.sidebar.checkbox("Estimate surface corners automatically", value=True)
 tile_size = st.sidebar.slider("Tile size", min_value=32, max_value=512, value=128, step=16)
+rotation = st.sidebar.slider("Texture rotation", -180, 180, 0, 5)
 opacity = st.sidebar.slider("Material opacity", 0.0, 1.0, 0.88, 0.02)
 lighting_strength = st.sidebar.slider("Lighting preservation", 0.0, 1.0, 0.35, 0.05)
 
@@ -106,7 +107,7 @@ if image_file and texture_file:
         result = render_material(
             original, surface_mask, np.asarray(texture), corners,
             tile_size=tile_size, opacity=opacity,
-            lighting_strength=lighting_strength
+            lighting_strength=lighting_strength, texture_rotation=rotation
         )
         with right:
             st.subheader("Material visualization")

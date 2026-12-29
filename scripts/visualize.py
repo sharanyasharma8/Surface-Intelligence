@@ -19,6 +19,7 @@ def main() -> None:
     parser.add_argument("--surface", choices=("wall", "floor"), default="floor")
     parser.add_argument("--corners", help="JSON array of four [x, y] points")
     parser.add_argument("--tile-size", type=int, default=128)
+    parser.add_argument("--rotation", type=float, default=0.0)
     parser.add_argument("--output", default="material-result.png")
     args = parser.parse_args()
 
@@ -41,7 +42,8 @@ def main() -> None:
         )
 
     result = render_material(
-        np.asarray(image), mask, np.asarray(texture), corners, tile_size=args.tile_size
+        np.asarray(image), mask, np.asarray(texture), corners,
+        tile_size=args.tile_size, texture_rotation=args.rotation
     )
     Image.fromarray(result).save(args.output)
     print(f"Saved {args.output}; model forward pass: {latency:.2f} ms")

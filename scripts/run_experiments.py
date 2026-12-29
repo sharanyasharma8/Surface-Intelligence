@@ -15,6 +15,7 @@ from surface_intelligence.data.factory import (
     create_evaluation_dataset,
     create_train_validation_subsets,
 )
+from surface_intelligence.evaluation.benchmarking import benchmark_forward_pass
 from surface_intelligence.evaluation.failure_analysis import (
     evaluate_with_per_image,
     read_condition_tags,
@@ -50,6 +51,9 @@ def write_summary(rows: list[dict], output_dir: Path) -> None:
         "test_foreground_macro_dice",
         "test_wall_iou",
         "test_floor_iou",
+        "benchmark_latency_ms_mean",
+        "benchmark_throughput_images_per_second",
+        "peak_gpu_memory_mb",
     ]
     with (output_dir / "summary.csv").open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields)
@@ -88,6 +92,10 @@ def main() -> None:
         num_workers=settings["workers"],
         pin_memory=device.type == "cuda",
     )
+    sample_images, _ = next(iter(test_loader))
+    benchmark_settings = config.get("benchmark", {})
+    warmup = int(benchmark_settings.get("warmup", 10))
+    iterations = int(benchmark_settings.get("iterations", 50))
     rows = []
 
     for model_name in args.models:
@@ -131,6 +139,10 @@ def main() -> None:
             best_model, checkpoint_config, checkpoint_device = load_checkpoint(
                 run_dir / "best.pt", device=device
             )
+            benchmark = benchmark_forward_pass(
+                best_model, sample_images, checkpoint_device,
+                warmup=warmup, iterations=iterations
+            )
             metrics, records = evaluate_with_per_image(
                 best_model, test_loader, checkpoint_device,
                 int(checkpoint_config["classes"]["count"])
@@ -140,6 +152,8 @@ def main() -> None:
             evaluation_dir.mkdir(parents=True, exist_ok=True)
             with (evaluation_dir / "metrics.json").open("w", encoding="utf-8") as handle:
                 json.dump(metrics, handle, indent=2)
+            with (evaluation_dir / "benchmark.json").open("w", encoding="utf-8") as handle:
+                json.dump(benchmark, handle, indent=2)
             write_per_image_csv(records, evaluation_dir / "per-image-metrics.csv")
             save_failure_cases(
                 best_model, test_dataset, records, checkpoint_device,
@@ -169,6 +183,12 @@ def main() -> None:
                 "test_floor_iou": floor["iou"],
                 "test_floor_dice": floor["dice"],
                 "test_images": len(records),
+                "benchmark_latency_ms_mean": benchmark["latency_ms_mean"],
+                "benchmark_throughput_images_per_second": (
+                    benchmark["throughput_images_per_second"]
+                ),
+                "peak_gpu_memory_mb": benchmark["peak_gpu_memory_mb"],
+                "device": benchmark["device_name"],
                 "checkpoint": str(run_dir / "best.pt"),
             }
             rows.append(row)

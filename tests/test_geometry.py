@@ -20,3 +20,15 @@ def test_empty_mask_fails():
 def test_corner_ordering_rejects_duplicate_points():
     with pytest.raises(ValueError):
         order_corners([[0, 0], [1, 0], [1, 0], [0, 1]])
+
+
+def test_order_corners_handles_skewed_quadrilateral():
+    points = [[30, 5], [80, 25], [65, 90], [5, 55]]
+    ordered = order_corners(points)
+    assert ordered.shape == (4, 2)
+    assert len(np.unique(ordered, axis=0)) == 4
+
+
+def test_order_corners_rejects_non_finite_points():
+    with pytest.raises(ValueError, match="finite"):
+        order_corners([[0, 0], [1, 0], [1, np.nan], [0, 1]])
