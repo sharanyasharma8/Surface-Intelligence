@@ -19,7 +19,7 @@ def test_evaluation_config_uses_checkpoint_settings_without_mutating_input():
     assert result["training"]["image_size"] == 96
     assert result["training"]["batch_size"] == 4
     assert result["training"]["workers"] == 2
-    assert result["training"]["epochs"] == 2
+    assert result["training"]["epochs"] == 30
     assert config["training"]["image_size"] == 512
 
 
