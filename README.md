@@ -72,6 +72,10 @@ The reproducible full-data, 512 px, 30-epoch, pretrained-encoder, three-seed CUD
 
 An independent [NYU Depth V2 confirmatory protocol](docs/nyu-indoor-confirmatory.md) is documented to address the indoor/outdoor domain mismatch in ADE20K. It is a separate benchmark and has not been executed or mixed into ADE20K results.
 
+## Completed repeated-seed full-validation study
+
+The three-seed CPU validation study completed all 18 model evaluations on the full 2,000-image ADE20K labelled validation partition. See [results and statistical analysis](docs/repeated-seed-results.md) and the [machine-readable summary](docs/repeated-seed-summary.csv). Training remained a reduced 64-image, two-epoch, 96-pixel CPU experiment, so full-scale GPU training is still outstanding.
+
 ## Expanded repeated-seed validation
 
 The research-validation workflow repeats the six-run matrix across three random seeds, keeps a fixed 32-image pilot sample, evaluates every resulting model on the full ADE20K labelled validation partition, and reports mean/standard deviation and paired hierarchical bootstrap intervals. It remains CPU-only and uses a reduced training budget; it is not a full-scale GPU study.
