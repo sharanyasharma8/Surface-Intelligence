@@ -58,6 +58,7 @@ def write_summary(rows: list[dict], output_dir: Path) -> None:
         "epochs",
         "image_size",
         "batch_size",
+        "pretrained",
         "seed",
         "device",
         "benchmark_latency_ms_mean",
@@ -93,6 +94,7 @@ def main() -> None:
     parser.add_argument("--warmup", type=int, default=None)
     parser.add_argument("--iterations", type=int, default=None)
     parser.add_argument("--failure-limit", type=int, default=20)
+    parser.add_argument("--resume", action="store_true")
     parser.add_argument("--threads", type=int, default=None)
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--test-seed", type=int, default=None)
@@ -190,7 +192,12 @@ def main() -> None:
     with (output_root / "run-config.json").open("w", encoding="utf-8") as handle:
         json.dump({"config": config, "run": run_settings}, handle, indent=2)
 
+    summary_path = output_root / "experiment-matrix" / "summary.json"
     rows = []
+    if args.resume and summary_path.is_file():
+        with summary_path.open("r", encoding="utf-8") as handle:
+            rows = json.load(handle)
+
     for model_name in args.models:
         for augmentation in args.augmentations:
             print(f"\nStarting {model_name} with {augmentation} augmentation")
@@ -237,7 +244,7 @@ def main() -> None:
 
             training_summary = train_model(
                 model, train_loader, valid_loader, run_config,
-                model_name, run_dir, device
+                model_name, run_dir, device, resume=args.resume
             )
             del model
 
@@ -293,6 +300,7 @@ def main() -> None:
                 "epochs": settings["epochs"],
                 "image_size": settings["image_size"],
                 "batch_size": settings["batch_size"],
+                "pretrained": settings["pretrained"],
                 "seed": seed,
                 "device": benchmark["device_name"],
                 "benchmark_latency_ms_mean": benchmark["latency_ms_mean"],
@@ -304,6 +312,11 @@ def main() -> None:
                 "peak_gpu_memory_mb": benchmark["peak_gpu_memory_mb"],
                 "checkpoint": str(run_dir / "best.pt"),
             }
+            rows = [
+                existing for existing in rows
+                if (existing["model"], existing["augmentation"])
+                != (model_name, augmentation)
+            ]
             rows.append(row)
             write_summary(rows, output_root / "experiment-matrix")
             print(json.dumps(row, indent=2))

@@ -102,8 +102,8 @@ def aggregate_repeated_seeds(
 
             run_rows.setdefault(key, []).append({
                 "seed": seed,
-                "pilot_foreground_macro_iou": row["test_foreground_macro_iou"],
-                "pilot_validation_foreground_macro_iou": (
+                "heldout_foreground_macro_iou": row["test_foreground_macro_iou"],
+                "validation_foreground_macro_iou": (
                     row["best_validation_foreground_macro_iou"]
                 ),
                 "full_foreground_macro_iou": metrics["foreground_macro_iou"],
@@ -117,9 +117,12 @@ def aggregate_repeated_seeds(
                 "model_selection_images": row["model_selection_images"],
                 "epochs": row["epochs"],
                 "image_size": row["image_size"],
+                "batch_size": row.get("batch_size"),
+                "pretrained": row.get("pretrained", False),
                 "device": row["device"],
                 "latency_ms_mean": row["benchmark_latency_ms_mean"],
                 "throughput_images_per_second": row["benchmark_throughput_images_per_second"],
+                "peak_gpu_memory_mb": row.get("peak_gpu_memory_mb", 0.0),
             })
             per_image.setdefault(key, []).append(images)
 
@@ -154,16 +157,13 @@ def aggregate_repeated_seeds(
             "full_wall_iou_sd": float(wall_iou.std(ddof=1)),
             "full_floor_iou_mean": float(floor_iou.mean()),
             "full_floor_iou_sd": float(floor_iou.std(ddof=1)),
-            "pilot_foreground_macro_iou_mean": float(np.mean([
-                row["pilot_foreground_macro_iou"] for row in values
-            ])),
-            "pilot_foreground_macro_iou_sd": float(np.std([
-                row["pilot_foreground_macro_iou"] for row in values
-            ], ddof=1)),
             "latency_ms_mean": float(np.mean([row["latency_ms_mean"] for row in values])),
             "latency_ms_sd": float(np.std([row["latency_ms_mean"] for row in values], ddof=1)),
             "throughput_images_per_second_mean": float(np.mean([
                 row["throughput_images_per_second"] for row in values
+            ])),
+            "peak_gpu_memory_mb_mean": float(np.mean([
+                row["peak_gpu_memory_mb"] for row in values
             ])),
             "per_image_foreground_iou_bootstrap": image_interval,
         })
@@ -197,6 +197,8 @@ def aggregate_repeated_seeds(
             "model_selection_images": run_rows[(MODELS[0], AUGMENTATIONS[0])][0]["model_selection_images"],
             "epochs": run_rows[(MODELS[0], AUGMENTATIONS[0])][0]["epochs"],
             "image_size": run_rows[(MODELS[0], AUGMENTATIONS[0])][0]["image_size"],
+            "batch_size": run_rows[(MODELS[0], AUGMENTATIONS[0])][0]["batch_size"],
+            "pretrained": run_rows[(MODELS[0], AUGMENTATIONS[0])][0]["pretrained"],
             "device": run_rows[(MODELS[0], AUGMENTATIONS[0])][0]["device"],
         },
         "aggregate_rows": aggregate_rows,
@@ -217,7 +219,7 @@ def aggregate_repeated_seeds(
         "latency_ms_mean", "latency_ms_sd", "throughput_images_per_second_mean",
         "full_wall_iou_mean", "full_wall_iou_sd",
         "full_floor_iou_mean", "full_floor_iou_sd",
-        "pilot_foreground_macro_iou_mean", "pilot_foreground_macro_iou_sd",
+        "peak_gpu_memory_mb_mean",
     ]
     with (output_dir / "repeated-seed-summary.csv").open(
         "w", encoding="utf-8", newline=""
