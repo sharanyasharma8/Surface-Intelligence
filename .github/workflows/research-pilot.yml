@@ -51,6 +51,8 @@ jobs:
             --warmup 3 \
             --iterations 10 \
             --failure-limit 3
+      - name: Select checkpoint using validation score
+        run: python scripts/select_best_checkpoint.py --results results
       - name: Build research report
         run: python scripts/build_research_report.py --results results
       - name: Upload research pilot
@@ -63,7 +65,7 @@ jobs:
             results/RESEARCH_REPORT.md
             results/experiment-matrix/**
             results/condition-review/**
-            results/unet-robust/best.pt
+            results/selected-checkpoint/**
             results/*/config.json
             results/*/history.json
             results/*/test/metrics.json

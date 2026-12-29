@@ -105,7 +105,7 @@ The repository includes a manually reviewed 32-image pilot tag file at configs/c
     python scripts/train.py --config configs/experiment.yaml --model unet --augmentation baseline
     python scripts/train.py --config configs/experiment.yaml --model deeplabv3 --augmentation baseline
 
-The best checkpoint is selected using validation foreground macro IoU. Run outputs include best.pt, last.pt and epoch history.
+The best checkpoint in each run is selected using validation foreground macro IoU. The matrix selector then copies the overall validation-best checkpoint to results/selected-checkpoint/best.pt; held-out metrics are not used for model selection. Run outputs include best.pt, last.pt and epoch history.
 
 ## Evaluation
 
