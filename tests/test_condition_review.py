@@ -1,4 +1,5 @@
 import csv
+from pathlib import Path
 
 from PIL import Image
 
@@ -16,7 +17,7 @@ def test_condition_review_creates_sheets_and_tag_template(tmp_path):
     pages = write_condition_review(samples, output, per_page=2)
 
     assert len(pages) == 2
-    assert all((output / path.split("/")[-1]).is_file() for path in pages)
+    assert all(Path(path).is_file() for path in pages)
     with (output / "condition_tags.csv").open(newline="", encoding="utf-8") as handle:
         rows = list(csv.DictReader(handle))
     assert [row["filename"] for row in rows] == [
