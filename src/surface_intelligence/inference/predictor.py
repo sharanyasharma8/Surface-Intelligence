@@ -15,7 +15,9 @@ def load_checkpoint(
     device: torch.device | None = None,
 ) -> tuple[torch.nn.Module, dict, torch.device]:
     device = device or torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=False)
+    checkpoint = torch.load(
+        checkpoint_path, map_location=device, weights_only=True
+    )
     config = checkpoint["config"]
     model = create_model(
         checkpoint["model_name"],

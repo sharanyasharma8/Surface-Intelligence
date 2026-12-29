@@ -64,6 +64,16 @@ class CocoSurfaceDataset(Dataset):
         if not self.images:
             raise ValueError("The COCO annotation file contains no images")
 
+        missing_images = [
+            item["file_name"] for item in self.images
+            if not (self.image_dir / item["file_name"]).is_file()
+        ]
+        if missing_images:
+            preview = ", ".join(missing_images[:5])
+            raise FileNotFoundError(
+                f"{len(missing_images)} COCO images are missing. Examples: {preview}"
+            )
+
     def __len__(self) -> int:
         return len(self.images)
 
@@ -98,11 +108,14 @@ class CocoSurfaceDataset(Dataset):
     def __getitem__(self, index: int) -> tuple[torch.Tensor, torch.Tensor]:
         info = self.images[index]
         image_path = self.image_dir / info["file_name"]
-        if not image_path.is_file():
-            raise FileNotFoundError(f"Image referenced by COCO JSON is missing: {image_path}")
-
         with Image.open(image_path) as source:
             image = source.convert("RGB")
+        expected_size = (int(info["width"]), int(info["height"]))
+        if image.size != expected_size:
+            raise ValueError(
+                f"Image dimensions {image.size} do not match COCO metadata "
+                f"{expected_size}: {image_path}"
+            )
         mask = self._make_mask(info)
 
         size = (self.image_size, self.image_size)
