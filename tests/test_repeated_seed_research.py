@@ -66,6 +66,7 @@ def test_aggregate_repeated_seed_outputs_all_six_comparisons(tmp_path):
                     "augmentation": augmentation,
                     "test_foreground_macro_iou": 0.2,
                     "best_validation_foreground_macro_iou": 0.19,
+                    "device": "cpu",
                 })
                 output = (
                     tmp_path / "full-heldout"
