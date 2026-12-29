@@ -1,0 +1,30 @@
+data:
+  train_images: data/wall-floor/train/images
+  train_annotations: data/wall-floor/train/annotations.json
+  valid_images: data/wall-floor/valid/images
+  valid_annotations: data/wall-floor/valid/annotations.json
+  test_images: data/wall-floor/test/images
+  test_annotations: data/wall-floor/test/annotations.json
+
+training:
+  image_size: 512
+  batch_size: 4
+  workers: 2
+  epochs: 30
+  learning_rate: 0.0003
+  weight_decay: 0.0001
+  dice_weight: 0.5
+  seed: 42
+  pretrained: true
+  device: auto
+
+benchmark:
+  warmup: 10
+  iterations: 50
+
+classes:
+  count: 3
+  names:
+    - background
+    - wall
+    - floor
