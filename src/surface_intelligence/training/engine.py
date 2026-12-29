@@ -97,7 +97,7 @@ def train_model(
         np.random.set_state(checkpoint["numpy_rng_state"])
         torch.set_rng_state(checkpoint["torch_rng_state"])
         if checkpoint["cuda_rng_state"] is not None and torch.cuda.is_available():
-            torch.cuda.set_rng_state_all(checkpoint["cuda_rng_state"])
+            torch.cuda.set_rng_state(checkpoint["cuda_rng_state"], device)
         if checkpoint["train_loader_generator_state"] is not None:
             if train_loader.generator is None:
                 raise ValueError("Resume requires the original training DataLoader generator")
@@ -157,7 +157,7 @@ def train_model(
             "numpy_rng_state": np.random.get_state(),
             "torch_rng_state": torch.get_rng_state(),
             "cuda_rng_state": (
-                torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None
+                torch.cuda.get_rng_state(device) if device.type == "cuda" else None
             ),
             "train_loader_generator_state": (
                 train_loader.generator.get_state()
