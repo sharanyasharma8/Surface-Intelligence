@@ -55,6 +55,11 @@ The experiment uses 90% of the official training split for training and 10% for 
 
 The Roboflow wall/floor COCO adapter remains available for a separate experiment. When exported with train/valid/test directories, it uses the published validation split rather than splitting training images again. Access must follow Roboflow's terms and use an authorized API key. Do not mix its metrics into the ADE20K experiment.
 
+
+## Nirwana dataset fit
+
+Nirwana's official Roboflow workspace publishes a Room Segmentation instance-segmentation dataset with 1,329 images and a single class named room (CC BY 4.0). This is useful for room-boundary context, but it does not contain separate wall and floor pixel labels. It is therefore not used as wall/floor ground truth or mixed into this project's architecture comparison. The project uses ADE20K for the labelled wall/floor experiment. A separate Nirwana room-boundary task could be explored later, but its metrics would answer a different question.
+
 ## Installation
 
 Python 3.10-3.12 is recommended. Install a PyTorch/Torchvision build appropriate for your machine using the [official PyTorch selector](https://pytorch.org/get-started/locally/), then install the package:

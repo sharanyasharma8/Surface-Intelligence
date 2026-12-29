@@ -24,6 +24,8 @@ The loss and metrics exclude pixels with label 255. Other annotated classes are 
 
 ADE20K images are restricted to non-commercial research and educational use. The repository code has a separate MIT license. The image-use terms remain applicable to the images and derived training/evaluation use.
 
+Nirwana's official Roboflow workspace also publishes a Room Segmentation instance-segmentation dataset with 1,329 images and one class, room (CC BY 4.0). Because it does not label wall and floor separately, it cannot serve as pixel-level ground truth for this experiment. It is deliberately not merged into the ADE20K wall/floor benchmark. A separate room-boundary task would require a separate binary/instance-segmentation experiment and must not be compared as if it were wall/floor segmentation.
+
 ## Split protocol
 
 - Keep the official ADE20K training and validation partitions separate.
