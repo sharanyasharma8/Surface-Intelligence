@@ -1,7 +1,5 @@
 """Create datasets and deterministic train/validation subsets."""
 
-from pathlib import Path
-
 import torch
 from torch.utils.data import Subset
 
@@ -28,10 +26,20 @@ def create_dataset(config: dict, split: str, augmentation: str | None = None):
 
 
 def create_train_validation_subsets(config: dict, augmentation: str):
-    """Split only the training source into train and model-selection subsets."""
+    """Use supplied COCO splits or split only the ADE20K training source."""
+    data = config["data"]
+    if (
+        data.get("format", "coco") == "coco"
+        and data.get("valid_images")
+        and data.get("valid_annotations")
+    ):
+        train = create_dataset(config, "train", augmentation=augmentation)
+        validation = create_dataset(config, "valid")
+        return train, validation
+
     full_train = create_dataset(config, "train", augmentation=augmentation)
     full_validation = create_dataset(config, "train", augmentation=None)
-    fraction = float(config["data"].get("validation_fraction", 0.1))
+    fraction = float(data.get("validation_fraction", 0.1))
     if not 0.0 < fraction < 1.0:
         raise ValueError("data.validation_fraction must be between 0 and 1")
     if len(full_train) < 2:

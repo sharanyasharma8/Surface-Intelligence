@@ -18,18 +18,15 @@ def test_render_changes_only_selected_surface():
     assert not np.array_equal(result[30, 30], image[30, 30])
 
 
-def test_texture_rotation_changes_pattern():
-    image = np.full((64, 64, 3), 100, dtype=np.uint8)
+def test_render_preserves_occluded_object_pixels():
+    image = np.full((64, 64, 3), 120, dtype=np.uint8)
     mask = np.zeros((64, 64), dtype=np.uint8)
     mask[8:56, 8:56] = 1
-    texture = np.zeros((16, 16, 3), dtype=np.uint8)
-    texture[:8, :] = [240, 20, 20]
-    texture[8:, :] = [20, 20, 240]
+    mask[26:38, 26:38] = 0
+    texture = np.full((16, 16, 3), 220, dtype=np.uint8)
     corners = [[8, 8], [55, 8], [55, 55], [8, 55]]
 
-    straight = render_material(image, mask, texture, corners, tile_size=16)
-    rotated = render_material(
-        image, mask, texture, corners, tile_size=16, texture_rotation=45
-    )
+    result = render_material(image, mask, texture, corners, tile_size=16)
 
-    assert not np.array_equal(straight, rotated)
+    assert np.array_equal(result[30, 30], image[30, 30])
+    assert not np.array_equal(result[18, 18], image[18, 18])

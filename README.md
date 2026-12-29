@@ -53,7 +53,7 @@ Inspect image/mask pairs and class mapping:
 
 The experiment uses 90% of the official training split for training and 10% for model selection, with a deterministic seed. The official validation split is held out for final evaluation. It is described as the held-out validation split, not as an official test set.
 
-The Roboflow wall/floor COCO adapter remains available for a separate experiment. Access must follow Roboflow's terms and use an authorized API key. Do not mix its metrics into the ADE20K experiment.
+The Roboflow wall/floor COCO adapter remains available for a separate experiment. When exported with train/valid/test directories, it uses the published validation split rather than splitting training images again. Access must follow Roboflow's terms and use an authorized API key. Do not mix its metrics into the ADE20K experiment.
 
 ## Installation
 
