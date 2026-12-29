@@ -61,7 +61,15 @@ def train_model(
         checkpoint = torch.load(last_path, map_location=device, weights_only=False)
         if checkpoint.get("model_name") != model_name:
             raise ValueError("Resume checkpoint belongs to a different model")
-        required = ("optimizer_state_dict", "scheduler_state_dict", "history")
+        required = (
+            "optimizer_state_dict",
+            "scheduler_state_dict",
+            "history",
+            "python_rng_state",
+            "numpy_rng_state",
+            "torch_rng_state",
+            "train_loader_generator_state",
+        )
         if any(key not in checkpoint for key in required):
             raise ValueError(
                 "Resume checkpoint does not contain training state; "
@@ -75,6 +83,7 @@ def train_model(
             "learning_rate",
             "weight_decay",
             "dice_weight",
+            "device",
         ):
             if saved_settings.get(key) != settings.get(key):
                 raise ValueError(f"Cannot resume after changing training setting: {key}")
@@ -84,6 +93,15 @@ def train_model(
         history = checkpoint["history"]
         best_score = float(checkpoint["best_validation_foreground_macro_iou"])
         start_epoch = int(checkpoint["epoch"]) + 1
+        random.setstate(checkpoint["python_rng_state"])
+        np.random.set_state(checkpoint["numpy_rng_state"])
+        torch.set_rng_state(checkpoint["torch_rng_state"])
+        if checkpoint["cuda_rng_state"] is not None and torch.cuda.is_available():
+            torch.cuda.set_rng_state_all(checkpoint["cuda_rng_state"])
+        if checkpoint["train_loader_generator_state"] is not None:
+            if train_loader.generator is None:
+                raise ValueError("Resume requires the original training DataLoader generator")
+            train_loader.generator.set_state(checkpoint["train_loader_generator_state"])
         print(f"Resuming {model_name} from epoch {start_epoch}")
 
     for epoch in range(start_epoch, int(settings["epochs"]) + 1):
@@ -135,6 +153,16 @@ def train_model(
             "history": history,
             "optimizer_state_dict": optimizer.state_dict(),
             "scheduler_state_dict": scheduler.state_dict(),
+            "python_rng_state": random.getstate(),
+            "numpy_rng_state": np.random.get_state(),
+            "torch_rng_state": torch.get_rng_state(),
+            "cuda_rng_state": (
+                torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None
+            ),
+            "train_loader_generator_state": (
+                train_loader.generator.get_state()
+                if train_loader.generator is not None else None
+            ),
         }
         save_checkpoint(last_checkpoint, last_path)
 
