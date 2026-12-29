@@ -15,4 +15,5 @@ jobs:
       - uses: astral-sh/setup-uv@v5
       - run: uv pip install --system torch torchvision --index-url https://download.pytorch.org/whl/cpu
       - run: uv pip install --system -e ".[dev]"
+      - run: python -m compileall -q src scripts app
       - run: pytest
