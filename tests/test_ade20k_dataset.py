@@ -22,7 +22,8 @@ def test_ade20k_class_mapping_and_pairing(tmp_path):
 
     assert tuple(image.shape) == (3, 32, 32)
     assert tuple(mask.shape) == (32, 32)
-    assert set(np.unique(mask.numpy()).tolist()) == {0, 1, 2}
+    assert set(np.unique(mask.numpy()).tolist()) == {0, 1, 2, 255}
     assert int((mask == 1).sum()) > 0
     assert int((mask == 2).sum()) > 0
+    assert int((mask == 255).sum()) > 0
     assert dataset.images[0]["file_name"] == "room.jpg"

@@ -14,10 +14,10 @@ The training, evaluation, geometry and rendering stages are independent so each 
 - U-Net with a ResNet34 encoder.
 - DeepLabV3+ with a ResNet50 encoder, ASPP and low-level feature decoder.
 - Three paired augmentation policies: baseline, photometric and robust geometric/photometric.
-- Cross-entropy plus soft Dice loss.
+- Cross-entropy plus soft Dice loss with ignored void pixels excluded.
 - Per-class IoU, Dice, precision and recall, confusion matrix and foreground macro metrics.
 - Per-image evaluation, worst-case visual panels and manually tagged condition summaries.
-- Synchronized batch-one CPU/GPU benchmarking with latency, throughput and peak CUDA memory.
+- Synchronized batch-one CPU/GPU benchmarking with latency, throughput and device details.
 - Manual and heuristic quadrilateral selection with projective texture mapping, texture scale and rotation.
 - A six-run experiment orchestrator and optional Streamlit demonstration.
 - Unit tests and GitHub Actions CI.
@@ -32,11 +32,12 @@ The source semantic mask IDs are mapped as follows:
 
 | ADE20K source ID | Source class | Project class |
 |---:|---|---|
+| 0 | void / unlabeled | 255: ignored by loss and metrics |
 | 1 | wall | 1: wall |
 | 4 | floor | 2: floor |
-| Other IDs, including 0 | other / ignored for this task | 0: background |
+| Other annotated IDs | remaining scene classes | 0: background |
 
-This is a deliberate three-class remapping for this project, not a claim that every pixel assigned to background was annotated as a semantic background class in ADE20K.
+This is a deliberate three-class remapping for this project. It does not claim that all pixels assigned to background were annotated as a semantic background class in ADE20K. The void label is not treated as background and is excluded from training loss and evaluation metrics.
 
 ADE20K images are licensed for non-commercial research and educational use only. Commercial use requires permission from MIT CSAIL. Do not use the image archive for commercial deployment without checking the original terms.
 
@@ -134,7 +135,8 @@ The complete methodology, controlled variables, split strategy, metrics, benchma
 ## Limitations
 
 - ADE20K is a general indoor/outdoor scene dataset, not a specialist material-visualization dataset.
-- Remapping all non-wall/floor labels into one background class hides distinctions among furniture, decor and other objects.
+- Remapping all annotated non-wall/floor labels into one background class hides distinctions among furniture, decor and other objects.
+- ADE20K void pixels are excluded from the loss and metrics.
 - ADE20K images are restricted to non-commercial research and educational use.
 - The COCO adapter currently expects polygon segmentations, not RLE.
 - Fixed square resizing can distort image aspect ratio.

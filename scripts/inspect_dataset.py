@@ -13,7 +13,7 @@ def inspect_split(config: dict, split: str) -> dict:
     dataset = create_dataset(config, split)
     image, mask = dataset[0]
     source = config["data"].get("format", "coco")
-    return {
+    result = {
         "format": source,
         "images": len(dataset),
         "sample_tensor_shape": list(image.shape),
@@ -24,6 +24,9 @@ def inspect_split(config: dict, split: str) -> dict:
             "floor": int((mask == 2).sum()),
         },
     }
+    if source == "ade20k":
+        result["sample_mask_pixels"]["ignored_void"] = int((mask == 255).sum())
+    return result
 
 
 def main() -> None:

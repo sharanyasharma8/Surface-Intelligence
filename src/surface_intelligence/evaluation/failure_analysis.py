@@ -32,7 +32,7 @@ def evaluate_with_per_image(
     device: torch.device,
     num_classes: int = 3,
 ) -> tuple[dict, list[dict]]:
-    """Return the aggregate metrics and one metric record per image."""
+    """Return aggregate metrics and one metric record per image."""
     model.eval()
     aggregate = torch.zeros((num_classes, num_classes), dtype=torch.int64, device=device)
     records = []
@@ -43,7 +43,9 @@ def evaluate_with_per_image(
         images = images.to(device, non_blocking=True)
         masks = masks.to(device, non_blocking=True)
         predictions = get_logits(model, images).argmax(dim=1)
-        aggregate = update_confusion_matrix(aggregate, masks, predictions, num_classes)
+        aggregate = update_confusion_matrix(
+            aggregate, masks, predictions, num_classes, ignore_index=255
+        )
 
         for batch_index in range(images.shape[0]):
             sample_matrix = torch.zeros(
@@ -54,6 +56,7 @@ def evaluate_with_per_image(
                 masks[batch_index],
                 predictions[batch_index],
                 num_classes,
+                ignore_index=255,
             )
             sample_metrics = metrics_from_confusion_matrix(
                 sample_matrix, ("background", "wall", "floor")
@@ -138,7 +141,7 @@ def _overlay(image: np.ndarray, mask: np.ndarray) -> np.ndarray:
     colors = np.zeros_like(image, dtype=np.uint8)
     colors[mask == 1] = (245, 90, 70)
     colors[mask == 2] = (70, 150, 245)
-    active = mask > 0
+    active = (mask == 1) | (mask == 2)
     result = image.copy()
     result[active] = (
         image[active].astype(np.float32) * 0.5
@@ -156,7 +159,7 @@ def save_failure_cases(
     output_dir: str | Path,
     limit: int = 20,
 ) -> list[str]:
-    """Save side-by-side panels for the lowest foreground-IoU images."""
+    """Save side-by-side panels for the lowest-scoring images."""
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     model.eval()

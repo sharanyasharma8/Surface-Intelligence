@@ -15,3 +15,5 @@ def test_forward_pass_benchmark_returns_timing_metadata():
     assert result["measured_iterations"] == 3
     assert result["latency_ms_mean"] > 0
     assert result["peak_gpu_memory_mb"] is None
+    assert result["device_name"]
+    assert result["torch_cpu_threads"] > 0

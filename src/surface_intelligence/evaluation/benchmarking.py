@@ -1,9 +1,25 @@
 """Repeatable forward-pass benchmarks for model comparison."""
 
+import os
+import platform
 import time
 
 import numpy as np
 import torch
+
+
+def _cpu_name() -> str:
+    processor = platform.processor().strip()
+    if processor and processor.lower() not in ("x86_64", "amd64", "aarch64"):
+        return processor
+    try:
+        with open("/proc/cpuinfo", "r", encoding="utf-8") as handle:
+            for line in handle:
+                if line.lower().startswith("model name"):
+                    return line.split(":", 1)[1].strip()
+    except OSError:
+        pass
+    return processor or platform.machine()
 
 
 @torch.no_grad()
@@ -43,8 +59,12 @@ def benchmark_forward_pass(
     return {
         "device": str(device),
         "device_name": (
-            torch.cuda.get_device_name(device) if device.type == "cuda" else "CPU"
+            torch.cuda.get_device_name(device) if device.type == "cuda" else _cpu_name()
         ),
+        "cpu_logical_cores": os.cpu_count(),
+        "torch_cpu_threads": torch.get_num_threads(),
+        "platform": platform.platform(),
+        "torch_version": torch.__version__,
         "input_shape": list(inputs.shape),
         "batch_size": 1,
         "warmup_iterations": warmup,

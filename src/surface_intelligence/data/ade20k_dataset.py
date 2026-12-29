@@ -11,14 +11,15 @@ from surface_intelligence.data.augmentations import augment_pair
 
 
 ADE20K_LABELS = {"wall": 1, "floor": 4}
+IGNORE_INDEX = 255
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png"}
 
 
 class ADE20KSurfaceDataset(Dataset):
     """Load official ADEChallengeData2016 semantic segmentation files.
 
-    Source ID 1 is wall and source ID 4 is floor. All other source classes,
-    including source ID 0, are grouped as background for this experiment.
+    Source ID 0 is void/ignored. Source ID 1 is wall and ID 4 is floor.
+    All other annotated source classes are grouped as project background.
     """
 
     def __init__(
@@ -83,6 +84,7 @@ class ADE20KSurfaceDataset(Dataset):
             )
 
         semantic = np.zeros(source_mask.shape, dtype=np.uint8)
+        semantic[source_mask == 0] = IGNORE_INDEX
         semantic[source_mask == ADE20K_LABELS["wall"]] = 1
         semantic[source_mask == ADE20K_LABELS["floor"]] = 2
         return Image.fromarray(semantic)

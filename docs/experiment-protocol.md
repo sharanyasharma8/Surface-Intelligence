@@ -3,7 +3,7 @@
 ## Research questions
 
 1. Does the segmentation architecture affect wall and floor accuracy in indoor and general scene imagery?
-2. Do photometric and geometric augmentations improve the foreground segmentation metrics over the baseline augmentation policy?
+2. Do photometric and geometric augmentations improve foreground segmentation metrics over the baseline augmentation policy?
 3. Do segmentation errors that appear small in aggregate metrics materially affect the projected material visualization?
 4. What are the latency and memory trade-offs between the two architectures?
 
@@ -11,15 +11,16 @@
 
 The primary source is the ADE20K A-150 Scene Parsing release. The archive provides 20,210 annotated training images and 2,000 annotated validation images. The official test annotations are not included in the public archive.
 
-The project remaps the indexed ADE20K mask labels to three classes:
+The project remaps the indexed ADE20K mask labels to three classes and an ignore label:
 
 | Raw source label | Source category | Project label |
 |---:|---|---:|
+| 0 | void / unlabeled | 255 (ignored) |
 | 1 | wall | 1 |
 | 4 | floor | 2 |
-| All other IDs, including 0 | all remaining classes / ignored for this task | 0 |
+| All other annotated IDs | all remaining scene classes | 0 |
 
-This makes the model a focused wall/floor segmenter. It deliberately collapses furniture, doors, windows, ceilings, outdoor surfaces and all other ADE20K classes into the background label. It must not be described as a 150-class model.
+The loss and metrics exclude pixels with label 255. Other annotated classes are collapsed into the background class for this focused wall/floor task. This is not a 150-class model.
 
 ADE20K images are restricted to non-commercial research and educational use. The repository code has a separate MIT license. The image-use terms remain applicable to the images and derived training/evaluation use.
 
@@ -45,7 +46,7 @@ A ResNet34 ImageNet encoder supplies multi-scale features. Four decoder stages u
 
 A ResNet50 encoder uses a dilated final stage. An atrous spatial pyramid pooling block adds multi-scale context; the low-level feature projection and decoder recover surface boundaries.
 
-Both models predict three logits per pixel: background, wall and floor.
+Both models predict three logits per pixel: background, wall and floor. ADE20K void pixels are masked out of the loss and confusion matrix.
 
 ## Augmentation conditions
 
@@ -70,14 +71,14 @@ The two architectures and all augmentation runs use the same:
 - Epoch budget.
 - AdamW optimizer and weight decay.
 - Cosine learning-rate schedule.
-- Cross-entropy plus soft Dice loss.
+- Cross-entropy plus soft Dice loss with void pixels ignored.
 - Validation metric used for checkpoint selection.
 
 Settings are read from configs/experiment.yaml. Any changed setting must be recorded with the corresponding result.
 
 ## Metrics
 
-The evaluator produces a confusion matrix and class-wise intersection-over-union (IoU), Dice, precision, recall and support.
+The evaluator produces a confusion matrix and class-wise intersection-over-union (IoU), Dice, precision, recall and support. ADE20K void pixels (source label 0, remapped to 255) are excluded from both the loss and confusion matrix.
 
 The primary segmentation comparison is foreground macro IoU, the arithmetic mean of wall IoU and floor IoU. Foreground macro Dice is a secondary overlap metric. Background-inclusive macro metrics and pixel accuracy are also reported for context, not used as the sole selection metric.
 
@@ -112,12 +113,13 @@ The renderer is not a physically based lighting model or full 3D scene reconstru
 Benchmark a batch of one at the configured image resolution. Warm up before measurement and synchronize CUDA before and after timed forward passes. Record:
 
 - Device name and device type.
+- CPU model, logical core count and PyTorch thread count.
 - Input tensor shape and batch size.
 - Warm-up and measured iteration counts.
 - Mean, median and 90th percentile latency.
 - Throughput.
 - Peak CUDA memory.
-- Timing scope.
+- PyTorch version, operating system and timing scope.
 
 The current benchmark times model forward-pass execution only. It excludes image decoding, resizing, normalization, mask refinement, homography and rendering. Do not compare these values with end-to-end application latency without measuring the full pipeline separately.
 

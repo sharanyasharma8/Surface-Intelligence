@@ -24,6 +24,8 @@ def evaluate_model(
         images = images.to(device, non_blocking=True)
         masks = masks.to(device, non_blocking=True)
         predictions = get_logits(model, images).argmax(dim=1)
-        matrix = update_confusion_matrix(matrix, masks, predictions, num_classes)
+        matrix = update_confusion_matrix(
+            matrix, masks, predictions, num_classes, ignore_index=255
+        )
 
     return metrics_from_confusion_matrix(matrix, ("background", "wall", "floor"))
