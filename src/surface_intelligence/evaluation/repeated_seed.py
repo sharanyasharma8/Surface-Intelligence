@@ -117,7 +117,7 @@ def aggregate_repeated_seeds(
                 "model_selection_images": row["model_selection_images"],
                 "epochs": row["epochs"],
                 "image_size": row["image_size"],
-                "batch_size": row["batch_size"],
+                "batch_size": row.get("batch_size"),
                 "pretrained": row.get("pretrained", False),
                 "device": row["device"],
                 "latency_ms_mean": row["benchmark_latency_ms_mean"],
