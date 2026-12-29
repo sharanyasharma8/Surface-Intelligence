@@ -124,6 +124,14 @@ Install and run the optional Streamlit interface:
 
 Enter a trained checkpoint path, upload a room photograph and a material texture, then inspect the segmentation and visualization. The interface supports automatic geometry estimation or manually entered surface corners, texture scale and rotation.
 
+## Controlled material-mask comparison
+
+The research pilot renders one held-out room image twice using the same ground-truth-derived quadrilateral and synthetic tile texture: once with the ground-truth surface mask and once with the model prediction. This isolates the effect of mask errors on downstream material placement. The texture is procedural and is only for pipeline testing, not a real product sample.
+
+Run it with:
+
+    python scripts/render_comparison.py --checkpoint results/selected-checkpoint/best.pt --image-filename ADE_val_00001909.jpg --surface floor
+
 ## Material visualization from the command line
 
     python scripts/visualize.py \

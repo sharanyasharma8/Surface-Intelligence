@@ -53,6 +53,9 @@ jobs:
             --failure-limit 3
       - name: Select checkpoint using validation score
         run: python scripts/select_best_checkpoint.py --results results
+      - name: Render segmentation-to-material comparison
+        run: |
+          python scripts/render_comparison.py             --config configs/experiment.yaml             --checkpoint results/selected-checkpoint/best.pt             --image-filename ADE_val_00001909.jpg             --surface floor             --output results/material-comparison
       - name: Build research report
         run: python scripts/build_research_report.py --results results
       - name: Upload research pilot
@@ -66,6 +69,7 @@ jobs:
             results/experiment-matrix/**
             results/condition-review/**
             results/selected-checkpoint/**
+            results/material-comparison/**
             results/*/config.json
             results/*/history.json
             results/*/test/metrics.json

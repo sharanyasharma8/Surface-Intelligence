@@ -137,6 +137,25 @@ def build_report(results_dir: Path) -> str:
     else:
         lines.extend(["No reviewed condition summaries were produced for this run.", ""])
 
+    material_metadata_path = results_dir / "material-comparison" / "metadata.json"
+    if material_metadata_path.is_file():
+        material = read_json(material_metadata_path)
+        lines.extend(
+            [
+                "## Material mapping comparison",
+                "",
+                f"- Image: {material['image']}",
+                f"- Surface: {material['surface']}",
+                f"- Ground-truth versus predicted mask IoU: {material['surface_mask_iou']:.4f}",
+                f"- Ground-truth versus predicted mask Dice: {material['surface_mask_dice']:.4f}",
+                f"- Geometry: {material['corners_source']}",
+                f"- Texture: {material['texture']}",
+                "",
+                "The renderer held the homography, texture and blending settings fixed. Only the surface mask changed. This is a controlled pipeline comparison, not a photorealism evaluation.",
+                "",
+            ]
+        )
+
     lines.extend(
         [
             "## Interpretation limits",
