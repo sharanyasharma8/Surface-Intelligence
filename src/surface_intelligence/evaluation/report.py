@@ -42,6 +42,8 @@ def build_report(results_dir: Path) -> str:
     winner = rows[0]
     run = run_data.get("run", {})
     config = run_data.get("config", {})
+    selection_path = results_dir / "selected-checkpoint" / "selection.json"
+    selection = read_json(selection_path) if selection_path.is_file() else None
     lines = [
         "# Surface Intelligence: Experiment Report",
         "",
@@ -58,6 +60,17 @@ def build_report(results_dir: Path) -> str:
         f"- Batch size: {run.get('batch_size', 'unknown')}",
         f"- Pretrained encoders: {run.get('pretrained', 'unknown')}",
         f"- Seed: {run.get('seed', 'unknown')}",
+        "",
+        "## Checkpoint selection",
+        "",
+        (
+            f"Selected on validation foreground macro IoU: {selection['model']} "
+            f"with {selection['augmentation']} augmentation "
+            f"({selection['validation_foreground_macro_iou']:.4f})."
+            if selection else "No validation-selected checkpoint metadata was supplied."
+        ),
+        "",
+        "Held-out evaluation scores below are descriptive and were not used for checkpoint selection.",
         "",
         "## Comparative results",
         "",

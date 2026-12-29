@@ -60,6 +60,16 @@ The Roboflow wall/floor COCO adapter remains available for a separate experiment
 
 Nirwana's official Roboflow workspace publishes a Room Segmentation instance-segmentation dataset with 1,329 images and a single class named room (CC BY 4.0). This is useful for room-boundary context, but it does not contain separate wall and floor pixel labels. It is therefore not used as wall/floor ground truth or mixed into this project's architecture comparison. The project uses ADE20K for the labelled wall/floor experiment. A separate Nirwana room-boundary task could be explored later, but its metrics would answer a different question.
 
+## Completed CPU research pilot
+
+A six-run ADE20K pilot was completed on December 29, 2026. It used 64 training images, 24 internal model-selection images, 32 held-out validation images, two epochs, 96 px inputs, batch size 4 and no pretrained encoders. The run executed on CPU with two PyTorch threads.
+
+The pilot selected U-Net with robust augmentation using validation foreground macro IoU (0.1973). On the 32-image held-out sample, U-Net baseline had the highest descriptive foreground macro IoU (0.2408), while U-Net robust scored 0.2398. DeepLabV3+ baseline scored 0.1636. This is a small feasibility study, not a full-scale accuracy claim.
+
+Forward-pass latency at 96 px was about 27.0 ms for U-Net and 39.4 ms for DeepLabV3+ on the hosted CPU. No GPU measurement was made. A controlled material comparison on one held-out image measured floor-mask IoU 0.2337 and Dice 0.3789 between the prediction and ground truth.
+
+See [pilot methodology and results](docs/pilot-results.md) and the [completed GitHub Actions run](https://github.com/sharanyasharma8/Surface-Intelligence/actions/runs/52551648167). The workflow artifact includes the selected checkpoint, all six run outputs, failure panels, condition summaries and the material-mask comparison image. Artifacts expire after 30 days.
+
 ## Installation
 
 Python 3.10-3.12 is recommended. Install a PyTorch/Torchvision build appropriate for your machine using the [official PyTorch selector](https://pytorch.org/get-started/locally/), then install the package:
