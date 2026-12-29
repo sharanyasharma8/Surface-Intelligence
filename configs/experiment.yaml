@@ -1,10 +1,10 @@
 data:
-  train_images: data/wall-floor/train/images
-  train_annotations: data/wall-floor/train/annotations.json
-  valid_images: data/wall-floor/valid/images
-  valid_annotations: data/wall-floor/valid/annotations.json
-  test_images: data/wall-floor/test/images
-  test_annotations: data/wall-floor/test/annotations.json
+  train_images: data/wall-floor/train
+  train_annotations: data/wall-floor/train/_annotations.coco.json
+  valid_images: data/wall-floor/valid
+  valid_annotations: data/wall-floor/valid/_annotations.coco.json
+  test_images: data/wall-floor/test
+  test_annotations: data/wall-floor/test/_annotations.coco.json
 
 training:
   image_size: 512
