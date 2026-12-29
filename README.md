@@ -2,6 +2,10 @@
 
 Research tools for indoor wall and floor segmentation, evaluation and material visualization.
 
+## Related work
+
+See [related work and research rationale](docs/related-work.md) for the segmentation architecture and dataset foundations, research questions, evaluation design and limitations.
+
 ## Research question
 
 How do segmentation architecture and augmentation affect wall/floor mask quality under changes in lighting, perspective, blur and partial occlusion, and how do segmentation errors affect downstream material mapping?
