@@ -68,6 +68,7 @@ For dataset downloads, no additional Python package is required. GPU training is
 The end-to-end runner executes six experiments: two architectures crossed with three augmentation strategies. Every run uses the same deterministic train/validation split, seed, image size, optimizer and epoch budget. It selects a checkpoint on the training-derived validation subset, evaluates on the held-out ADE20K validation split, benchmarks model forward-pass latency and saves aggregate metrics, per-image metrics, failure panels and condition summaries where tags are available.
 
     python scripts/run_experiments.py
+    python scripts/build_research_report.py --results results
 
 Outputs are saved under results/, with one directory per architecture/augmentation pair and an experiment-matrix/summary.csv comparison table. Use a CUDA-enabled PyTorch build and a supported GPU for practical full-resolution training.
 
@@ -84,7 +85,7 @@ The runner also supports deterministic sample limits and reduced settings for a 
 
 Pilot results must be labelled with their sample counts, epochs and resolution. They are a pipeline/feasibility experiment, not a substitute for the full benchmark.
 
-A GitHub Actions workflow runs the same six-run pilot on a CPU runner when the workflow file is added or manually dispatched. Its metrics, configurations, timing output, condition-review contact sheets and failure panels are saved as a downloadable Actions artifact. The hosted runner does not provide GPU measurements.
+A GitHub Actions workflow runs a compact six-run CPU smoke experiment when the workflow file changes or is manually dispatched. It trains every architecture/augmentation combination, records metrics and latency, and builds a research report from the six completed runs. Configurations, timing output, condition-review contact sheets and failure panels are saved as a downloadable Actions artifact. The smoke experiment validates the pipeline and is not a substitute for full-scale training or GPU measurements.
 
 ## Condition-based failure analysis
 

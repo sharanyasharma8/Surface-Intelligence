@@ -93,6 +93,7 @@ def main() -> None:
     parser.add_argument("--warmup", type=int, default=None)
     parser.add_argument("--iterations", type=int, default=None)
     parser.add_argument("--failure-limit", type=int, default=20)
+    parser.add_argument("--threads", type=int, default=None)
     args = parser.parse_args()
 
     with Path(args.config).open("r", encoding="utf-8") as handle:
@@ -129,6 +130,10 @@ def main() -> None:
     )
     if device.type == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("CUDA was requested but is not available")
+    if args.threads is not None:
+        if args.threads < 1:
+            raise ValueError("threads must be positive")
+        torch.set_num_threads(args.threads)
 
     output_root = Path(args.output)
     test_dataset = create_evaluation_dataset(config, "test")
@@ -168,6 +173,7 @@ def main() -> None:
         "pretrained": settings["pretrained"],
         "seed": seed,
         "device": str(device),
+        "torch_cpu_threads": torch.get_num_threads(),
         "benchmark_warmup": warmup,
         "benchmark_iterations": iterations,
     }
