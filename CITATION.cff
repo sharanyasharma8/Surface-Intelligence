@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this project, please cite it as below."
+title: "Surface Intelligence: Indoor Surface Segmentation and Material Visualization"
+type: software
+authors:
+  - family-names: Sharma
+    given-names: Sharanya
+repository-code: "https://github.com/sharanyasharma8/Surface-Intelligence"
+license: MIT
+version: 0.1.0
+date-released: 2026-12-29

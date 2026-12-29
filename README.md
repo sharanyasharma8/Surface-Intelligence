@@ -122,16 +122,7 @@ The renderer tiles the input texture, rotates the pattern, applies a projective 
 
 ## Experimental protocol
 
-1. Keep the training-derived train/validation split fixed before augmentation.
-2. Train both architectures with the same split, image size, optimizer, seed and epoch budget.
-3. Compare augmentation policies as separate runs.
-4. Select checkpoints on the training-derived validation subset.
-5. Evaluate selected checkpoints once on the held-out ADE20K validation split.
-6. Report wall and floor metrics separately, plus the foreground macro average.
-7. Record dataset version, split counts, hardware, resolution and benchmark timing scope.
-8. Keep local experiment results separate from metrics published by the dataset owner.
-
-The augmentation policies are controlled transformations. They do not prove the source dataset contains every lighting, perspective or occlusion condition. Strong condition-specific conclusions require an independently tagged or annotated evaluation subset.
+The complete methodology, controlled variables, split strategy, metrics, benchmark procedure and reporting requirements are documented in docs/experiment-protocol.md.
 
 ## Limitations
 
@@ -152,4 +143,4 @@ The augmentation policies are controlled transformations. They do not prove the 
 - wallpart1, [wall-floor Dataset](https://universe.roboflow.com/wallpart1/wall-floor-pli4x), Roboflow Universe, CC BY 4.0.
 - ADE20K [official dataset and usage terms](https://ade20k.csail.mit.edu/).
 
-Dataset files are not bundled. Attribute third-party datasets according to their own licenses. The repository's code license does not change dataset terms.
+Dataset files are not bundled. Attribute third-party datasets according to their own licenses. The repository code has an MIT license; this does not change third-party dataset terms.
