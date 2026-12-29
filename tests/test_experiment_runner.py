@@ -1,6 +1,6 @@
 import pytest
 
-from scripts.run_experiments import sample_subset
+from surface_intelligence.data.sampling import sample_subset
 
 
 class NamedDataset:

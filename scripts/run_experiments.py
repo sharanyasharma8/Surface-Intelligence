@@ -9,12 +9,13 @@ from pathlib import Path
 import numpy as np
 import torch
 import yaml
-from torch.utils.data import DataLoader, Subset
+from torch.utils.data import DataLoader
 
 from surface_intelligence.data.factory import (
     create_evaluation_dataset,
     create_train_validation_subsets,
 )
+from surface_intelligence.data.sampling import sample_subset
 from surface_intelligence.evaluation.benchmarking import benchmark_forward_pass
 from surface_intelligence.evaluation.failure_analysis import (
     evaluate_with_per_image,
@@ -36,21 +37,6 @@ def seed_worker(worker_id: int) -> None:
     seed = torch.initial_seed() % (2**32)
     np.random.seed(seed)
     random.seed(seed)
-
-
-def sample_subset(dataset, limit: int | None, seed: int):
-    if limit is None:
-        return dataset
-    if limit < 1:
-        raise ValueError("Sample limits must be positive")
-
-    count = min(len(dataset), limit)
-    generator = torch.Generator().manual_seed(seed)
-    indices = torch.randperm(len(dataset), generator=generator)[:count].tolist()
-    subset = Subset(dataset, indices)
-    if hasattr(dataset, "images"):
-        subset.images = [dataset.images[index] for index in indices]
-    return subset
 
 
 def write_summary(rows: list[dict], output_dir: Path) -> None:
