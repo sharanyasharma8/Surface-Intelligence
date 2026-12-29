@@ -67,6 +67,12 @@ def test_aggregate_repeated_seed_outputs_all_six_comparisons(tmp_path):
                     "test_foreground_macro_iou": 0.2,
                     "best_validation_foreground_macro_iou": 0.19,
                     "device": "cpu",
+                    "train_images": 64,
+                    "model_selection_images": 24,
+                    "epochs": 2,
+                    "image_size": 96,
+                    "benchmark_latency_ms_mean": 25.0,
+                    "benchmark_throughput_images_per_second": 40.0,
                 })
                 output = (
                     tmp_path / "full-heldout"
