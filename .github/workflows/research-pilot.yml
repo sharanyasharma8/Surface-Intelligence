@@ -40,16 +40,16 @@ jobs:
       - name: Run six-model research pilot
         run: |
           python scripts/run_experiments.py \
-            --max-train-images 128 \
-            --max-validation-images 32 \
+            --max-train-images 64 \
+            --max-validation-images 24 \
             --max-test-images 32 \
-            --epochs 3 \
-            --image-size 128 \
+            --epochs 2 \
+            --image-size 96 \
             --batch-size 4 \
             --threads 2 \
-            --pretrained \
-            --warmup 3 \
-            --iterations 10 \
+            --no-pretrained \
+            --warmup 2 \
+            --iterations 5 \
             --failure-limit 3
       - name: Select checkpoint using validation score
         run: python scripts/select_best_checkpoint.py --results results
